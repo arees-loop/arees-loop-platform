@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description:
     "اكتشف واحجز التجارب والوجهات السياحية، واكسب المكافآت في تجربة واحدة ذكية.",
 
-  applicationName: "أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+  applicationName: "Arees Travel",
 
   authors: [
     {
@@ -39,17 +39,22 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/Logo/arees-shiny-monogram.png",
+        url: "/icons/arees-travel-icon-192.png",
         type: "image/png",
-        sizes: "any",
+        sizes: "192x192",
+      },
+      {
+        url: "/icons/arees-travel-icon-512.png",
+        type: "image/png",
+        sizes: "512x512",
       },
     ],
 
     apple: [
       {
-        url: "/Logo/arees-shiny-monogram.png",
+        url: "/icons/arees-travel-icon-192.png",
         type: "image/png",
-        sizes: "any",
+        sizes: "192x192",
       },
     ],
   },
@@ -102,8 +107,8 @@ export const metadata: Metadata = {
   },
 
   other: {
-    "theme-color": "#0D3B34",
-    "msapplication-TileColor": "#0D3B34",
+    "theme-color": "#FFFFFF",
+    "msapplication-TileColor": "#FFFFFF",
   },
 };
 

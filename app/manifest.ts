@@ -16,8 +16,14 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: "rtl",
     icons: [
       {
-        src: "/icons/arees-company-app-icon.png",
-        sizes: "160x160",
+        src: "/icons/arees-travel-icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icons/arees-travel-icon-512.png",
+        sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
