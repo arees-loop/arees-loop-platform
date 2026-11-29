@@ -12,6 +12,7 @@ type PageMetadataInput = {
   imageHeight: number;
   imageType: "image/png" | "image/webp" | "image/jpeg";
   imageAlt: string;
+  index?: boolean;
 };
 
 export function buildPageMetadata({
@@ -23,19 +24,29 @@ export function buildPageMetadata({
   imageHeight,
   imageType,
   imageAlt,
+  index = false,
 }: PageMetadataInput): Metadata {
-  const pageTitle = title.replace(/\s*\|\s*Arees Loop$/, "");
+  const pageTitle = title
+    .replace(/\s*\|\s*Arees Loop$/i, "")
+    .replace(/Arees Loop/gi, "Arees Travel")
+    .replace(/أريس لوب/g, "أريس للسفر والسياحة");
+  const pageDescription = description
+    .replace(/Arees Loop/gi, "Arees Travel")
+    .replace(/أريس لوب/g, "أريس للسفر والسياحة");
+  const pageImageAlt = imageAlt
+    .replace(/Arees Loop/gi, "Arees Travel")
+    .replace(/أريس لوب/g, "أريس للسفر والسياحة");
   const imageUrl = new URL(image, SITE_URL).toString();
   const pageUrl = new URL(path, SITE_URL).toString();
 
   return {
     title: pageTitle,
-    description,
+    description: pageDescription,
     alternates: { canonical: pageUrl },
     robots: {
-      index: false,
-      follow: false,
-      googleBot: { index: false, follow: false },
+      index,
+      follow: index,
+      googleBot: { index, follow: index },
     },
     openGraph: {
       type: "website",
@@ -43,13 +54,13 @@ export function buildPageMetadata({
       url: pageUrl,
       siteName: SITE_NAME,
       title: pageTitle,
-      description,
-      images: [{ url: imageUrl, width: imageWidth, height: imageHeight, type: imageType, alt: imageAlt }],
+      description: pageDescription,
+      images: [{ url: imageUrl, width: imageWidth, height: imageHeight, type: imageType, alt: pageImageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: pageTitle,
-      description,
+      description: pageDescription,
       images: [imageUrl],
     },
   };

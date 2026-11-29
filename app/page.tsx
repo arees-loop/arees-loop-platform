@@ -3,14 +3,15 @@ import HomeClient from "./HomeClient";
 import { buildPageMetadata } from "@/lib/seo-metadata";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "اكتشف تجارب ووجهات السعودية",
-  description: "اكتشف واحجز التجارب والوجهات السياحية في السعودية، واكسب المكافآت في تجربة واحدة ذكية.",
+  title: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
+  description: "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
   path: "/",
-  image: "/Image/social/arees-loop-whatsapp-preview.png",
-  imageWidth: 1734,
-  imageHeight: 907,
+  image: "/icons/arees-travel-icon-512.png",
+  imageWidth: 512,
+  imageHeight: 512,
   imageType: "image/png",
-  imageAlt: "Arees Travel KSA — اكتشف تجارب ووجهات السعودية",
+  imageAlt: "الشعار الرسمي لأريس ترافل للسفر والسياحة",
+  index: true,
 });
 
 export default function HomePage() {

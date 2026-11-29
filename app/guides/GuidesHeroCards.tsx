@@ -73,7 +73,7 @@ export default function GuidesHeroCards() {
             <h3>اكتشف المكان مع المرشد المناسب</h3>
           </div>
         </div>
-        <p className="guide-feature-description">وين ما تكون وجهتك، أريس لوب بتوصلك بالمرشد السياحي المناسب في المكان المناسب، وتوفر عليك وقت وجهد البحث، عشان تعيش تجربة أغنى وأسهل.</p>
+        <p className="guide-feature-description">وين ما تكون وجهتك، أريس للسفر والسياحة بتوصلك بالمرشد السياحي المناسب في المكان المناسب، وتوفر عليك وقت وجهد البحث، عشان تعيش تجربة أغنى وأسهل.</p>
         <FindNearbyGuidesButton className="guide-feature-action guide-feature-action-primary" />
       </article>
 
@@ -88,7 +88,7 @@ export default function GuidesHeroCards() {
             <h3>خبرتك تستحق الوصول</h3>
           </div>
         </div>
-        <p className="guide-feature-description">حوّل خبرتك السياحية إلى فرص حقيقية. انضم إلى أريس لوب، وخلّي العملاء يكتشفوا خدماتك في الوجهة والوقت المناسبين.</p>
+        <p className="guide-feature-description">حوّل خبرتك السياحية إلى فرص حقيقية. انضم إلى أريس للسفر والسياحة، وخلّي العملاء يكتشفوا خدماتك في الوجهة والوقت المناسبين.</p>
         <Link href="/guides/register" className="guide-feature-action guide-feature-action-secondary">
           انضم كمرشد سياحي
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4"><path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>

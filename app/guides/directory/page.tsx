@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo-metadata";
 import { prisma } from "@/lib/prisma";
 
-export const metadata: Metadata = buildPageMetadata({title:"ابحث عن مرشد سياحي",description:"اعثر على مرشدين سياحيين مرخصين حسب المدينة والخبرة، واختر الجولة المناسبة لرحلتك.",path:"/guides/directory",image:"/api/og/guides?type=directory",imageWidth:1200,imageHeight:630,imageType:"image/png",imageAlt:"ابحث عن مرشد سياحي محلي عبر أريس لوب"});
+export const metadata: Metadata = buildPageMetadata({title:"ابحث عن مرشد سياحي",description:"اعثر على مرشدين سياحيين مرخصين حسب المدينة والخبرة، واختر الجولة المناسبة لرحلتك.",path:"/guides/directory",image:"/api/og/guides?type=directory",imageWidth:1200,imageHeight:630,imageType:"image/png",imageAlt:"ابحث عن مرشد سياحي محلي عبر أريس للسفر والسياحة",index:true});
 export const dynamic = "force-dynamic";
 
 export default async function GuidesPage({ searchParams }: { searchParams: Promise<{ city?: string; specialty?: string; lat?: string; lng?: string }> }) {
@@ -46,7 +46,7 @@ export default async function GuidesPage({ searchParams }: { searchParams: Promi
   const visibleGuides = nearby ? guides.filter(g=>distanceKm(g)<=100).sort((a,b)=>distanceKm(a)-distanceKm(b)).slice(0,48) : guides;
   return <main dir="rtl" className="min-h-screen bg-[#F8F5ED] px-5 pb-24 pt-36 text-[#0D3B34]">
     <div className="mx-auto max-w-7xl">
-      <div className="mb-9 text-center"><p className="text-xs font-bold tracking-[.15em] text-[#A87917]">AREES LOOP GUIDES</p><h1 className="mt-2 text-4xl font-black md:text-5xl">المرشدون السياحيون</h1><p className="mx-auto mt-4 max-w-2xl leading-8 text-[#0D3B34]/65">اكتشف المرشدين المعتمدين حسب المنطقة والتخصص والمسار السياحي. تظهر هنا الملفات التي اعتمدتها المنصة وتراخيصها سارية فقط.</p></div>
+      <div className="mb-9 text-center"><p className="text-xs font-bold tracking-[.15em] text-[#A87917]">AREES TRAVEL GUIDES</p><h1 className="mt-2 text-4xl font-black md:text-5xl">المرشدون السياحيون</h1><p className="mx-auto mt-4 max-w-2xl leading-8 text-[#0D3B34]/65">اكتشف المرشدين المعتمدين حسب المنطقة والتخصص والمسار السياحي. تظهر هنا الملفات التي اعتمدتها المنصة وتراخيصها سارية فقط.</p></div>
       <NearbyGuideControls active={nearby}/>
       <form action="/guides/directory" className="mb-9 grid gap-3 rounded-[26px] border border-[#D4AF37]/25 bg-white/80 p-5 shadow-sm md:grid-cols-[1fr_1fr_auto]" >
         <label className="flex flex-col gap-2 text-sm font-bold">المنطقة أو المدينة<input list="guide-cities" name="city" defaultValue={city} placeholder="اختر مدينة أو اكتب للبحث" className="rounded-xl border border-[#0D3B34]/15 bg-[#FAF9F5] px-4 py-3 font-normal outline-none focus:border-[#C49A37]"/></label>

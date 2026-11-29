@@ -6,7 +6,7 @@ import SaudiBusinessVerification from "./components/SaudiBusinessVerification";
 import PublicGlobalHeader from "./components/PublicGlobalHeader";
 import "./globals.css";
 
-const SITE_URL = "https://areestravel-ksa.com"; // Dedicated domain for this branch only
+const SITE_URL = "https://www.areestravel-ksa.com";
 
 const SOCIAL_IMAGE =
   `${SITE_URL}/Logo/arees-header-horizontal.png`;
@@ -15,24 +15,24 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
 
   title: {
-    default: "أريس الحلول المتكاملة المحدودة للسفر والسياحة | منصة تجربة الزائر الذكية",
-    template: "%s | أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+    default: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
+    template: "%s | أريس للسفر والسياحة",
   },
 
   description:
-    "اكتشف واحجز التجارب والوجهات السياحية، واكسب المكافآت في تجربة واحدة ذكية.",
+    "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
 
   applicationName: "Arees Travel",
 
   authors: [
     {
-      name: "أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+      name: "شركة أريس للسفر والسياحة",
     },
   ],
 
-  creator: "أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+  creator: "شركة أريس للسفر والسياحة",
 
-  publisher: "أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+  publisher: "شركة أريس للسفر والسياحة",
 
   appleWebApp: { capable: true, title: "Arees Travel", statusBarStyle: "default" },
 
@@ -77,12 +77,12 @@ export const metadata: Metadata = {
 
     url: SITE_URL,
 
-    siteName: "أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+    siteName: "شركة أريس للسفر والسياحة",
 
-    title: "أريس الحلول المتكاملة المحدودة للسفر والسياحة | منصة تجربة الزائر الذكية",
+    title: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
 
     description:
-      "اكتشف واحجز التجارب والوجهات السياحية، واكسب المكافآت في تجربة واحدة ذكية.",
+      "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
 
     images: [
       {
@@ -90,7 +90,7 @@ export const metadata: Metadata = {
 
         type: "image/png",
 
-        alt: "أريس الحلول المتكاملة المحدودة للسفر والسياحة | منصة تجربة الزائر الذكية",
+        alt: "أريس للسفر والسياحة في السعودية",
       },
     ],
   },
@@ -98,10 +98,10 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
 
-    title: "أريس الحلول المتكاملة المحدودة للسفر والسياحة | منصة تجربة الزائر الذكية",
+    title: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
 
     description:
-      "اكتشف واحجز التجارب والوجهات السياحية، واكسب المكافآت في تجربة واحدة ذكية.",
+      "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
 
     images: [SOCIAL_IMAGE],
   },
