@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
   publisher: "أريس الحلول المتكاملة المحدودة للسفر والسياحة",
 
-  appleWebApp: { capable: true, title: "أريس للسفر", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Arees Travel", statusBarStyle: "default" },
 
   icons: {
     icon: [
