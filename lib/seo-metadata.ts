@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-const SITE_URL = "https://www.areesloop.com";
+const SITE_URL = "https://www.areestravel-ksa.com";
+const SITE_NAME = "أريس للسفر والسياحة";
 
 type PageMetadataInput = {
   title: string;
@@ -32,15 +33,15 @@ export function buildPageMetadata({
     description,
     alternates: { canonical: pageUrl },
     robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true },
+      index: false,
+      follow: false,
+      googleBot: { index: false, follow: false },
     },
     openGraph: {
       type: "website",
       locale: "ar_SA",
       url: pageUrl,
-      siteName: "Arees Loop",
+      siteName: SITE_NAME,
       title: pageTitle,
       description,
       images: [{ url: imageUrl, width: imageWidth, height: imageHeight, type: imageType, alt: imageAlt }],
