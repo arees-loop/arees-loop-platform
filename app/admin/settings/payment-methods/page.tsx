@@ -5,18 +5,18 @@ import {useState} from "react";
 type Provider={id:string;name:string;group:string;logo?:string;fields:{label:string;secret?:boolean}[];toggles:string[];note?:string};
 const providers:Provider[]=[
 {id:"neoleap",name:"مدفوعات البطاقات — نيو ليب",group:"مدفوعات البطاقات",fields:[],toggles:[],note:"بوابة الدفع المباشر منفصلة عن شركات التقسيط. يُحدد نموذج الربط بعد مراجعة عقد نيو ليب ووثائقها."},
-{id:"tabby",name:"تابي",group:"اشترِ الآن وادفع لاحقاً",logo:"tabby",fields:[{label:"المفتاح العام (Public Key)"},{label:"المفتاح الخاص (Secret Key)",secret:true}],toggles:["إظهار شعار تابي في صفحة المنتج","إتاحة الدفع بالأقساط الشهرية"]},
+{id:"tabby",name:"تابي",group:"اشترِ الآن وادفع لاحقاً",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/tabby.svg",fields:[{label:"المفتاح العام (Public Key)"},{label:"المفتاح الخاص (Secret Key)",secret:true}],toggles:["إظهار شعار تابي في صفحة المنتج","إتاحة الدفع بالأقساط الشهرية"]},
 {id:"tamara",name:"تمارا",group:"اشترِ الآن وادفع لاحقاً",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/tamara.svg",fields:[{label:"Merchant Key",secret:true},{label:"Public Key"}],toggles:["إظهار شعار تمارا في صفحة المنتج"]},
-{id:"mispay",name:"ميس باي",group:"اشترِ الآن وادفع لاحقاً",logo:"mispay",fields:[{label:"App Id"},{label:"App Secret",secret:true},{label:"المفتاح العام (Merchant Public Key)"}],toggles:["إظهار شعار ميس باي في صفحة المنتج"]},
-{id:"madafooat",name:"مدفوع",group:"اشترِ الآن وادفع لاحقاً",logo:"madafooat",fields:[{label:"API Key",secret:true},{label:"Authorization",secret:true},{label:"App Code"},{label:"Username"},{label:"Password",secret:true}],toggles:["إظهار شعار مدفوع في صفحة المنتج"]},
-{id:"emkan",name:"إمكان",group:"اشترِ الآن وادفع لاحقاً",logo:"emkan",fields:[{label:"API key (username)",secret:true},{label:"API secret (password)",secret:true},{label:"Merchant ID"}],toggles:["إظهار شعار إمكان في صفحة المنتج"]},
-{id:"paypal",name:"باي بال",group:"محافظ رقمية",logo:"paypal",fields:[{label:"البريد الإلكتروني المسجل في PayPal"}],toggles:[],note:"البريد وحده لا يثبت وجود تكامل API مباشر؛ الربط يحتاج إلى مراجعة متطلبات PayPal."},
-{id:"mokafaa",name:"مكافآت الراجحي",group:"طرق دفع أخرى",logo:"mokafaa",fields:[],toggles:["إتاحة استبدال نقاط مكافأة الراجحي"],note:"تفعيل الخدمة الفعلي مشروط بموافقة المزود والتكامل المعتمد."},
-{id:"qitaf",name:"قطاف",group:"طرق دفع أخرى",logo:"qitaf",fields:[],toggles:["إتاحة استبدال نقاط قطاف","إتاحة كسب نقاط قطاف"],note:"يتطلب الاشتراك والتقديم والموافقة قبل إعداد الربط."},
+{id:"mispay",name:"ميس باي",group:"اشترِ الآن وادفع لاحقاً",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/mispay.svg",fields:[{label:"App Id"},{label:"App Secret",secret:true},{label:"المفتاح العام (Merchant Public Key)"}],toggles:["إظهار شعار ميس باي في صفحة المنتج"]},
+{id:"madafooat",name:"مدفوع",group:"اشترِ الآن وادفع لاحقاً",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/madfu.svg",fields:[{label:"API Key",secret:true},{label:"Authorization",secret:true},{label:"App Code"},{label:"Username"},{label:"Password",secret:true}],toggles:["إظهار شعار مدفوع في صفحة المنتج"]},
+{id:"emkan",name:"إمكان",group:"اشترِ الآن وادفع لاحقاً",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/emkan.svg",fields:[{label:"API key (username)",secret:true},{label:"API secret (password)",secret:true},{label:"Merchant ID"}],toggles:["إظهار شعار إمكان في صفحة المنتج"]},
+{id:"paypal",name:"باي بال",group:"محافظ رقمية",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/paypal.svg",fields:[{label:"البريد الإلكتروني المسجل في PayPal"}],toggles:[],note:"البريد وحده لا يثبت وجود تكامل API مباشر؛ الربط يحتاج إلى مراجعة متطلبات PayPal."},
+{id:"mokafaa",name:"مكافآت الراجحي",group:"طرق دفع أخرى",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/mokafaa.svg",fields:[],toggles:["إتاحة استبدال نقاط مكافأة الراجحي"],note:"تفعيل الخدمة الفعلي مشروط بموافقة المزود والتكامل المعتمد."},
+{id:"qitaf",name:"قطاف",group:"طرق دفع أخرى",logo:"https://cdn.assets.salla.network/prod/admin/cp/assets/images/qitaf.svg",fields:[],toggles:["إتاحة استبدال نقاط قطاف","إتاحة كسب نقاط قطاف"],note:"يتطلب الاشتراك والتقديم والموافقة قبل إعداد الربط."},
 {id:"bank",name:"التحويل البنكي",group:"التحويل البنكي",fields:[],toggles:[],note:"تُدار الحسابات البنكية المعتمدة في قسم الحسابات البنكية."}
 ];
 const groups=["مدفوعات البطاقات","اشترِ الآن وادفع لاحقاً","محافظ رقمية","طرق دفع أخرى","التحويل البنكي"];
-function Logo({provider}:{provider:Provider}){if(provider.logo?.startsWith("https://"))return <img src={provider.logo} alt={provider.name} className="max-h-9 max-w-28 object-contain" />;return <span className="rounded-lg bg-[#F4F0FB] px-3 py-1 text-base font-black text-[#3C2775]">{provider.name}</span>}
+function Logo({provider}:{provider:Provider}){const [failed,setFailed]=useState(false);if(provider.logo?.startsWith("https://")&&!failed)return <img src={provider.logo} alt={provider.name} onError={()=>setFailed(true)} className="h-10 w-32 object-contain object-right" />;return <span className="rounded-lg bg-[#F4F0FB] px-3 py-1 text-base font-black text-[#3C2775]">{provider.name}</span>}
 export default function PaymentsPage(){
 const [selected,setSelected]=useState<string|null>(null);
 const [previewToggles,setPreviewToggles]=useState<Record<string,boolean>>({});
