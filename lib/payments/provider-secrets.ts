@@ -1,4 +1,3 @@
-import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 /** Envelope encryption for payment credentials. Never send plaintext to browsers or logs.
