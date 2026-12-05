@@ -1490,7 +1490,7 @@ export default function Home() {
 
                 {/* Payment marks are local vector images; actual payment availability is determined at checkout. */}
                 <section className="mx-auto mt-3 w-full max-w-[305px] rounded-2xl border border-[#D4AF37]/20 bg-white/25 px-3 py-2.5 backdrop-blur-sm" aria-label="وسائل الدفع">
-                  <p className="mb-1.5 text-center text-[10px] font-semibold text-[#0D3B34]">وسائل الدفع</p>
+                  <p className="mb-1.5 text-center text-[10px] font-semibold text-[#0D3B34]">وسائل الدفع المخطط دعمها</p>
                   <div className="flex items-center justify-center gap-1.5" dir="rtl">
                     {([
                       { src: "/payment-icons/mada.svg", alt: "مدى" },
@@ -1701,6 +1701,22 @@ export default function Home() {
                 <p className="text-[8px] font-bold text-[#0D3B34]/55">فئة وكالة سفر وسياحة</p>
               </div>
             </div>
+          </div>
+
+          {/* Payment icons are informational only until provider activation is verified. */}
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#0D3B34]/10 py-3" aria-label="وسائل الدفع المخطط دعمها">
+            <span className="ml-2 text-[10px] font-bold text-[#0D3B34]/70">وسائل الدفع المخطط دعمها</span>
+            {([
+              { src: "/payment-icons/mada.svg", alt: "مدى" },
+              { src: "/payment-icons/visa.svg", alt: "Visa" },
+              { src: "/payment-icons/mastercard.svg", alt: "Mastercard" },
+              { src: "/payment-icons/bank-transfer.svg", alt: "تحويل بنكي" },
+            ] as const).map((method) => (
+              <span key={method.src} className="flex h-7 w-12 items-center justify-center rounded-md border border-[#0D3B34]/10 bg-white px-1">
+                <Image src={method.src} alt={method.alt} width={44} height={24} className="h-5 w-full object-contain" />
+              </span>
+            ))}
+            <span className="text-[9px] text-[#0D3B34]/50">غير مفعّلة حالياً — تظهر الخيارات المؤكدة عند الدفع</span>
           </div>
 
           {/* Compact, single-row footer on desktop; responsive wrapping on mobile */}
