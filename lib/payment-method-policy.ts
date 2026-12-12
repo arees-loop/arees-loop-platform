@@ -13,8 +13,11 @@ export type PaymentRule = {
   productIds?: string[];
   minTotalSar?: number;
   maxTotalSar?: number;
+  /** Inclusive ISO calendar dates, evaluated in the business timezone by caller. */
+  startDate?: string;
+  endDate?: string;
 };
-export type PaymentContext = { totalSar: number; serviceCodes: string[]; productIds: string[] };
+export type PaymentContext = { totalSar: number; serviceCodes: string[]; productIds: string[]; date?: string };
 export type PaymentAvailability = { enabled: boolean; connected: boolean; supported: boolean };
 export function evaluatePaymentMethod(
   method: PaymentMethodId,
@@ -28,11 +31,24 @@ export function evaluatePaymentMethod(
   if (!Number.isFinite(context.totalSar) || context.totalSar < 0) {
     return { visible: false, reason: "invalid_total" };
   }
+  if (!Array.isArray(context.serviceCodes) || !Array.isArray(context.productIds)) {
+    return { visible: false, reason: "invalid_context" };
+  }
+  if (rules.some(rule => rule.enabled && rule.method === method && (
+    (rule.minTotalSar !== undefined && (!Number.isFinite(rule.minTotalSar) || rule.minTotalSar < 0)) ||
+    (rule.maxTotalSar !== undefined && (!Number.isFinite(rule.maxTotalSar) || rule.maxTotalSar < 0)) ||
+    (rule.minTotalSar !== undefined && rule.maxTotalSar !== undefined && rule.minTotalSar > rule.maxTotalSar) ||
+    (rule.startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(rule.startDate)) ||
+    (rule.endDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(rule.endDate)) ||
+    (rule.startDate !== undefined && rule.endDate !== undefined && rule.startDate > rule.endDate)
+  ))) return { visible: false, reason: "invalid_rule" };
   const matches = rules.filter(rule => rule.enabled && rule.method === method &&
     (!rule.serviceCodes?.length || rule.serviceCodes.some(code => context.serviceCodes.includes(code))) &&
     (!rule.productIds?.length || rule.productIds.some(id => context.productIds.includes(id))) &&
     (rule.minTotalSar === undefined || context.totalSar >= rule.minTotalSar) &&
-    (rule.maxTotalSar === undefined || context.totalSar <= rule.maxTotalSar));
+    (rule.maxTotalSar === undefined || context.totalSar <= rule.maxTotalSar) &&
+    (rule.startDate === undefined || (typeof context.date === "string" && context.date >= rule.startDate)) &&
+    (rule.endDate === undefined || (typeof context.date === "string" && context.date <= rule.endDate)));
   if (matches.some(rule => rule.action === "hide")) return { visible: false, reason: "blocked_by_rule" };
   if (matches.some(rule => rule.action === "show")) return { visible: true, reason: "allowed_by_rule" };
   return { visible: true, reason: "provider_available" };
