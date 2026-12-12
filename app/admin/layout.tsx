@@ -162,8 +162,8 @@ function AdminLayoutShell({ children }: { children: React.ReactNode }) {
           {/* Logo */}
           <div className="flex h-[108px] items-center justify-center">
             <Image
-              src="/Logo/arees-shiny-monogram.png"
-              alt="Arees Loop"
+              src="/Logo/arees-header-horizontal.png"
+              alt="أريس للسفر والسياحة"
               width={120}
               height={65}
               className="h-[62px] w-auto object-contain"
@@ -413,7 +413,7 @@ function AdminLayoutShell({ children }: { children: React.ReactNode }) {
 
                 <div className="hidden text-left md:block">
                   <p className="text-[9px] font-bold tracking-[.18em] text-[#B68A21]">
-                    AREES LOOP ADMIN
+                    AREES TRAVEL KSA ADMIN
                   </p>
 
                   <p className="mt-1 text-xs font-bold text-[#171717]">
