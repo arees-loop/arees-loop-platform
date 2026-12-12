@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 const SITE_URL = "https://www.areestravel-ksa.com";
 const SITE_NAME = "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة";
 const CONTACT = " للتواصل: 0580091220.";
-const DYNAMIC_PAGE_IMAGE_PATHS = [/^\/services\/[^/]+$/, /^\/visas\/[^/]+$/];
+const DYNAMIC_PAGE_IMAGE_PATHS = [/^\/international-driving-license$/, /^\/services\/[^/]+$/, /^\/visas\/[^/]+$/];
 
 type PageMetadataInput = {
   title: string;
