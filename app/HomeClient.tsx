@@ -1635,7 +1635,7 @@ export default function Home() {
           {/* Contact + legal row */}
           <div className="grid gap-1 border-b border-[#0D3B34]/10 py-3 text-center sm:grid-cols-2 lg:grid-cols-5">
             <a
-              href="mailto:info@areeloop.com"
+              href="mailto:info@areestravel.com"
               className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-2 transition hover:bg-white"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-[#0D3B34]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -1644,7 +1644,7 @@ export default function Home() {
               </svg>
               <div>
                 <p className="text-[9px] text-[#0D3B34]/40">البريد الإلكتروني</p>
-                <p dir="ltr" className="mt-0.5 text-[10px] font-black text-[#0D3B34]">info@areeloop.com</p>
+                <p dir="ltr" className="mt-0.5 text-[10px] font-black text-[#0D3B34]">info@areestravel.com</p>
               </div>
             </a>
 
