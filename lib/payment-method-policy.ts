@@ -42,6 +42,10 @@ export function evaluatePaymentMethod(
     (rule.endDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(rule.endDate)) ||
     (rule.startDate !== undefined && rule.endDate !== undefined && rule.startDate > rule.endDate)
   ))) return { visible: false, reason: "invalid_rule" };
+  if (rules.some(rule => rule.enabled && rule.method === method && (rule.startDate !== undefined || rule.endDate !== undefined)) &&
+      (typeof context.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(context.date))) {
+    return { visible: false, reason: "missing_or_invalid_date" };
+  }
   const matches = rules.filter(rule => rule.enabled && rule.method === method &&
     (!rule.serviceCodes?.length || rule.serviceCodes.some(code => context.serviceCodes.includes(code))) &&
     (!rule.productIds?.length || rule.productIds.some(id => context.productIds.includes(id))) &&
