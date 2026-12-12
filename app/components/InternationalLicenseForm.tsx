@@ -16,7 +16,7 @@ const codes=[["966","السعودية +966"],["249","السودان +249"],["20"
 const today=new Date().toISOString().slice(0,10);
 const fileAllowed=["image/jpeg","image/png","image/webp","application/pdf"];
 
-export default function InternationalLicenseForm(){
+export default function InternationalLicenseForm({offer,priceUnavailable}:{priceUnavailable?:boolean;offer?:{title:string;description:string|null;bannerUrl:string|null;price:number;terms:string}|null}){
  const [name,setName]=useState(""),[nationality,setNationality]=useState(""),[residence,setResidence]=useState(""),[destination,setDestination]=useState(""),[countryCode,setCountryCode]=useState("966"),[customCode,setCustomCode]=useState(""),[phone,setPhone]=useState(""),[email,setEmail]=useState("");
  const [travelDate,setTravelDate]=useState(""),[height,setHeight]=useState(""),[eyeColor,setEyeColor]=useState(""),[licenseValidUntil,setLicenseValidUntil]=useState(""),[deliveryAddress,setDeliveryAddress]=useState(""),[deliveryLink,setDeliveryLink]=useState(""),[notes,setNotes]=useState("");
  const [files,setFiles]=useState<Record<Slot,File|null>>({PASSPORT:null,LOCAL_LICENSE:null,PORTRAIT:null});
@@ -91,10 +91,10 @@ export default function InternationalLicenseForm(){
    <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(270px,.85fr)_minmax(0,1.4fr)]">
     <aside className="rounded-3xl border border-[#D4AF37]/45 bg-[#0D3B34] p-5 text-white shadow-lg lg:sticky lg:top-28">
       <p className="text-xs font-black text-[#E7C779]">خدمات أريس · إصدار بالطلب</p>
-      <h1 className="mt-3 text-2xl font-black">رخصة القيادة الدولية</h1>
-      <div className="mt-4 overflow-hidden rounded-2xl bg-[#F8F3E7]"><img src="/Image/social/arees-international-driving-license.webp" alt="رخصة القيادة الدولية" className="aspect-square w-full object-contain"/></div>
-      <p className="mt-4 text-sm leading-8">أرسل بياناتك ومستنداتك المطلوبة عبر نموذج آمن. يراجع فريق أريس الطلب قبل التنفيذ والتواصل معك.</p>
-      <p className="mt-3 text-lg font-black text-[#EFD69D]">199 ر.س <span className="text-xs font-normal">شامل التوصيل · سنة واحدة</span></p>
+      <h1 className="mt-3 text-2xl font-black">{offer?.title||"رخصة القيادة الدولية"}</h1>
+      <div className="mt-4 overflow-hidden rounded-2xl bg-[#F8F3E7]"><img src={offer?.bannerUrl||"/Image/social/arees-international-driving-license.webp"} alt="رخصة القيادة الدولية" className="aspect-square w-full object-contain"/></div>
+      <p className="mt-4 text-sm leading-8">{offer?.description||"أرسل بياناتك ومستنداتك المطلوبة عبر نموذج آمن. يراجع فريق أريس الطلب قبل التنفيذ والتواصل معك."}</p>
+      <p className="mt-3 text-lg font-black text-[#EFD69D]">{priceUnavailable?"تعذر تحميل السعر حالياً":<>{offer?.price??199} ر.س <span className="text-xs font-normal">{offer?offer.terms:"شامل التوصيل · سنة واحدة"}</span></>}</p>
       <p className="mt-3 rounded-xl border border-white/20 bg-white/10 p-3 text-xs leading-7">المطلوب: جواز سفر ساري، رخصة قيادة محلية سارية، صورة بخلفية بيضاء، الطول ولون العين، وعنوان وموقع التوصيل. لا توجد خانة فئة الرخصة.</p>
       <a href="https://wa.me/966580091220?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%B7%D9%84%D8%A8%20%D8%B1%D8%AE%D8%B5%D8%A9%20%D9%82%D9%8A%D8%A7%D8%AF%D8%A9%20%D8%AF%D9%88%D9%84%D9%8A%D8%A9" target="_blank" rel="noopener noreferrer" className="mt-5 block rounded-xl border border-[#D7B762] px-4 py-3 text-center text-sm font-bold">تواصل مع أريس عبر واتساب ↗</a>
     </aside>

@@ -303,10 +303,40 @@ export async function PATCH(request:NextRequest) {
     return fail("الإجراء غير معروف.");
   }catch(err){console.error("admin transport PATCH failed",err);return fail(err instanceof Error&&/السعر|التاريخ/.test(err.message)?err.message:"تعذر تنفيذ الإجراء. لم يتم تأكيد الحفظ.",500);}
 }
+// License terms use the existing JSON column. Keep unrelated legacy keys and columns intact.
+async function saveLicense(data:Record<string,unknown>,userId:string,current?:{id:string;scheduleData:unknown}) {
+  function fields(){
+    if(current && data.visibilityOnly===true)return {isVisible:Boolean(data.isVisible)};
+    const title=cleanText(data.title,160);
+    const amountSar=parseAmount(data.amountSar);
+    if(!title||!amountSar)throw new Error("اسم العرض والسعر الموجب مطلوبان.");
+    const bannerUrl=cleanText(data.bannerUrl,500)||null;
+    if(bannerUrl)parseOfferImages([bannerUrl],null);
+    const imageUrls=parseOfferImages(data.imageUrls,bannerUrl);
+    const previous=current?.scheduleData;
+    if(previous!=null&&(typeof previous!=="object"||Array.isArray(previous)))throw new Error("تحتاج بيانات العرض السابق إلى مراجعة.");
+    return {
+      title,amountSar,description:cleanText(data.description,2500)||null,
+      ...offerPeriod(data.startsAt,data.endsAt),isVisible:Boolean(data.isVisible),
+      bannerUrl,imageUrls,scheduleData:{
+        ...previous,validity:cleanText(data.validity,100),deliveryScope:cleanText(data.deliveryScope,180)
+      },
+    };
+  }
+  let values;
+  try{values=fields();}catch(error){return fail(error instanceof Error?error.message:"راجع بيانات العرض.");}
+  const offer=current
+    ?await prisma.transportOffer.update({where:{id:current.id,kind:"DRIVING_LICENSE",deletedAt:null},data:values})
+    :await prisma.transportOffer.create({data:{kind:"DRIVING_LICENSE",title:cleanText(data.title,160),...values}});
+  await prisma.auditLog.create({data:{userId,action:current?"TRANSPORT_OFFER_UPDATED":"TRANSPORT_OFFER_CREATED",entityType:"TransportOffer",entityId:offer.id}}).catch(()=>{});
+  return NextResponse.json({success:true,data:offer},{status:current?200:201});
+}
+
 export async function POST(request:NextRequest) {
   const access=await adminAccess(true);if(access.error)return access.error;
   try{
     const data=await request.json();
+    if(data.kind==="DRIVING_LICENSE")return await saveLicense(data,access.id);
     if(!["FLIGHT","FERRY","VISA"].includes(data.kind))return fail("نوع العرض غير صحيح.");
     const title=cleanText(data.title,160);
     if(!title)return fail("عنوان العرض مطلوب.");
@@ -340,6 +370,10 @@ export async function PUT(request:NextRequest) {
     const id=cleanText(data.id,100);
     const current=await prisma.transportOffer.findFirst({where:{id,deletedAt:null}});
     if(!current)return fail("العرض غير موجود.",404);
+    if(current.kind==="DRIVING_LICENSE"||data.kind==="DRIVING_LICENSE"){
+      if(data.kind!==current.kind)return fail("تصنيف العرض مختلف. راجع السجل قبل التعديل.",409);
+      return await saveLicense(data,access.id,current);
+    }
     const title=cleanText(data.title,160);
     if(!title)return fail("العنوان مطلوب.");
     const status=cleanText(data.operationStatus,30)||"AVAILABLE";
