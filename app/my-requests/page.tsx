@@ -130,7 +130,7 @@ export default function MyRequestsPage(){
   const history=visible.filter(x=>!active.includes(x));
   return <CustomerDashboardShell><main dir="rtl" className="min-w-0">
    <div className="mx-auto max-w-[1000px]">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black tracking-wider text-[#A78231]">AREES LOOP · MY REQUESTS</p><h1 className="mt-2 text-3xl font-black">طلباتي</h1></div><Link href="/bookings" className="rounded-full border border-[#D4AF37]/50 bg-white px-4 py-2 text-xs font-bold">حجوزاتي المؤكدة</Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black tracking-wider text-[#A78231]">أريس للسفر والسياحة · طلباتي</p><h1 className="mt-2 text-3xl font-black">طلباتي</h1></div><Link href="/bookings" className="rounded-full border border-[#D4AF37]/50 bg-white px-4 py-2 text-xs font-bold">حجوزاتي المؤكدة</Link></div>
     <p className="mt-3 text-sm text-[#0D3B34]/65">كل طلبات الخدمات والحجوزات في قائمة واحدة، من الأحدث للأقدم.</p>
     <div className="mt-6 grid gap-3 rounded-2xl border border-[#D4AF37]/25 bg-white p-4 sm:grid-cols-3">
       <label className="text-xs font-bold">الفترة<select aria-label="الفترة الزمنية" value={period} onChange={e=>setPeriod(e.target.value)} className="mt-2 w-full rounded-lg border p-3"><option value="3">آخر 3 أشهر</option><option value="6">آخر 6 أشهر</option><option value="12">آخر سنة</option><option value="ALL">كل الفترات</option></select></label>

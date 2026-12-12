@@ -4,11 +4,11 @@ import { buildPageMetadata } from "@/lib/seo-metadata";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
-  description: "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
+  description: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة. رحلات الطيران والبواخر والفنادق والتأشيرات والبرامج السياحية. للتواصل: 0580091220.",
   path: "/",
-  image: "/icons/arees-travel-icon-512.png",
-  imageWidth: 512,
-  imageHeight: 512,
+  image: "/Logo/arees-company-logo.png",
+  imageWidth: 1200,
+  imageHeight: 630,
   imageType: "image/png",
   imageAlt: "الشعار الرسمي لأريس ترافل للسفر والسياحة",
   index: true,

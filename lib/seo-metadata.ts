@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 const SITE_URL = "https://www.areestravel-ksa.com";
-const SITE_NAME = "أريس للسفر والسياحة";
+const SITE_NAME = "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة";
+const CONTACT = " للتواصل: 0580091220.";
+const DYNAMIC_PAGE_IMAGE_PATHS = [/^\/services\/[^/]+$/, /^\/visas\/[^/]+$/];
 
 type PageMetadataInput = {
   title: string;
@@ -28,15 +30,27 @@ export function buildPageMetadata({
 }: PageMetadataInput): Metadata {
   const pageTitle = title
     .replace(/\s*\|\s*Arees Loop$/i, "")
-    .replace(/Arees Loop/gi, "Arees Travel")
+    .replace(/Arees Loop/gi, "أريس للسفر والسياحة")
     .replace(/أريس لوب/g, "أريس للسفر والسياحة");
-  const pageDescription = description
-    .replace(/Arees Loop/gi, "Arees Travel")
+  const cleanedDescription = description
+    .replace(/Arees Loop/gi, "أريس للسفر والسياحة")
     .replace(/أريس لوب/g, "أريس للسفر والسياحة");
+  const pageDescription = cleanedDescription.includes("0580091220") ? cleanedDescription : `${cleanedDescription.trim()}${CONTACT}`;
   const pageImageAlt = imageAlt
-    .replace(/Arees Loop/gi, "Arees Travel")
+    .replace(/Arees Loop/gi, "أريس للسفر والسياحة")
     .replace(/أريس لوب/g, "أريس للسفر والسياحة");
-  const imageUrl = new URL(image, SITE_URL).toString();
+  const routePath = path.split("?")[0];
+  const service = routePath.split("/").filter(Boolean)[0] || "general";
+  const query = new URLSearchParams(path.split("?")[1] || "");
+  const imageQuery = new URLSearchParams(image.split("?")[1] || "");
+  const category = query.get("type") || imageQuery.get("type");
+  const useBrandedImage = !DYNAMIC_PAGE_IMAGE_PATHS.some((pattern) => pattern.test(routePath));
+  const imageUrl = new URL(
+    useBrandedImage
+      ? `/api/og/share?service=${encodeURIComponent(service)}${category ? `&type=${encodeURIComponent(category)}` : ""}`
+      : image,
+    SITE_URL,
+  ).toString();
   const pageUrl = new URL(path, SITE_URL).toString();
 
   return {
@@ -55,7 +69,7 @@ export function buildPageMetadata({
       siteName: SITE_NAME,
       title: pageTitle,
       description: pageDescription,
-      images: [{ url: imageUrl, width: imageWidth, height: imageHeight, type: imageType, alt: pageImageAlt }],
+      images: [{ url: imageUrl, width: useBrandedImage ? 1200 : imageWidth, height: useBrandedImage ? 630 : imageHeight, type: useBrandedImage ? "image/png" : imageType, alt: pageImageAlt }],
     },
     twitter: {
       card: "summary_large_image",

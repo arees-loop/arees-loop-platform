@@ -9,42 +9,44 @@ import "./globals.css";
 const SITE_URL = "https://www.areestravel-ksa.com";
 
 const SOCIAL_IMAGE =
-  `${SITE_URL}/Logo/arees-header-horizontal.png`;
+  `${SITE_URL}/api/og/share?service=general`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
 
   title: {
-    default: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
+    default: "أريس للسفر والسياحة | شركة أريس للحلول المتكاملة",
     template: "%s | أريس للسفر والسياحة",
   },
 
   description:
-    "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
+    "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة. رحلات الطيران والبواخر والفنادق والتأشيرات والبرامج السياحية. للتواصل: 0580091220.",
 
-  applicationName: "Arees Travel",
+  alternates: { canonical: "/" },
+
+  applicationName: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
 
   authors: [
     {
-      name: "شركة أريس للسفر والسياحة",
+      name: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
     },
   ],
 
-  creator: "شركة أريس للسفر والسياحة",
+  creator: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
 
-  publisher: "شركة أريس للسفر والسياحة",
+  publisher: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
 
-  appleWebApp: { capable: true, title: "Arees Travel", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "أريس للسفر", statusBarStyle: "default" },
 
   icons: {
     icon: [
       {
-        url: "/icons/arees-travel-icon-192.png",
+        url: "/icons/arees-company-app-icon-192.png",
         type: "image/png",
         sizes: "192x192",
       },
       {
-        url: "/icons/arees-travel-icon-512.png",
+        url: "/icons/arees-company-app-icon-512.png",
         type: "image/png",
         sizes: "512x512",
       },
@@ -52,7 +54,7 @@ export const metadata: Metadata = {
 
     apple: [
       {
-        url: "/icons/arees-travel-icon-192.png",
+        url: "/icons/arees-company-app-icon-192.png",
         type: "image/png",
         sizes: "192x192",
       },
@@ -77,12 +79,12 @@ export const metadata: Metadata = {
 
     url: SITE_URL,
 
-    siteName: "شركة أريس للسفر والسياحة",
+    siteName: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
 
-    title: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
+    title: "أريس للسفر والسياحة | شركة أريس للحلول المتكاملة",
 
     description:
-      "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
+      "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة. رحلات الطيران والبواخر والفنادق والتأشيرات والبرامج السياحية. للتواصل: 0580091220.",
 
     images: [
       {
@@ -98,10 +100,10 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
 
-    title: "أريس للسفر والسياحة في السعودية | رحلات وتجارب ووجهات",
+    title: "أريس للسفر والسياحة | شركة أريس للحلول المتكاملة",
 
     description:
-      "اكتشف واحجز الرحلات والتجارب السياحية في السعودية مع أريس للسفر والسياحة. وجهات مميزة وخدمات سفر في منصة واحدة.",
+      "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة. رحلات الطيران والبواخر والفنادق والتأشيرات والبرامج السياحية. للتواصل: 0580091220.",
 
     images: [SOCIAL_IMAGE],
   },

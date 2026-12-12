@@ -23,9 +23,9 @@ export default function PublicServicesPage(){
   return <main dir="rtl" className="min-h-screen bg-[#F7F5EF] text-[#0D3B34]">
 
 <section className="mx-auto max-w-7xl px-5 pb-10 pt-28 md:pt-32">
-      <p className="text-xs font-bold text-[#B99124]">AREES LOOP</p>
+      <p className="text-xs font-bold text-[#B99124]">أريس للسفر والسياحة</p>
       <h1 className="mt-2 text-3xl font-black md:text-4xl">الخدمات والتجارب</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-7 text-[#0D3B34]/65">برامج وتجارب معتمدة ومنشورة عبر Arees Loop.</p>
+      <p className="mt-3 max-w-2xl text-sm leading-7 text-[#0D3B34]/65">برامج وتجارب معتمدة ومنشورة عبر أريس للسفر والسياحة.</p>
 
       {loading ? <div className="mt-10 rounded-3xl bg-white p-8 text-center">جارٍ تحميل التجارب...</div> :
       services.length===0 ? <div className="mt-10 rounded-3xl border border-[#0D3B34]/10 bg-white p-8 text-center">لا توجد خدمات منشورة حالياً.</div> :
@@ -38,7 +38,7 @@ export default function PublicServicesPage(){
           <div className="p-5">
             <p className="text-xs text-[#0D3B34]/55">{service.locationName || service.city || "الموقع غير محدد"}</p>
             <h2 className="mt-2 text-xl font-black">{service.nameAr}</h2>
-            <p className="mt-3 line-clamp-2 text-xs leading-6 text-[#0D3B34]/60">{service.descriptionAr ? service.descriptionAr.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").trim() : "اكتشف تفاصيل هذه التجربة واحجزها عبر Arees Loop."}</p>
+            <p className="mt-3 line-clamp-2 text-xs leading-6 text-[#0D3B34]/60">{service.descriptionAr ? service.descriptionAr.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").trim() : "اكتشف تفاصيل هذه التجربة واحجزها عبر أريس للسفر والسياحة."}</p>
             <div className="mt-5 border-t border-[#0D3B34]/10 pt-4">
               <div className="flex flex-wrap items-end gap-x-3 gap-y-2"><div><span className="text-[10px] text-[#0D3B34]/50">ابتداءً من</span><p className="text-lg font-black">{Number(service.finalPrice).toLocaleString("ar-SA")} ر.س</p></div><ServiceLoyaltyBanner finalPrice={service.finalPrice}/></div>
               <span className="mt-3 block w-full rounded-xl bg-[#0D3B34] px-4 py-3 text-center text-[12px] font-bold text-white">عرض التفاصيل</span>

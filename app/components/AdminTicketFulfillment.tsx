@@ -45,7 +45,7 @@ export default function AdminTicketFulfillment({reference,id,status,onStatusChan
  }
  const base="/api/customer/ticket?reference="+encodeURIComponent(reference);
  const waNumber=(whatsappPhone||"").replace(/\D/g,"");
- const waText="السلام عليكم، تم إتاحة التذكرة الإلكترونية لطلبكم رقم "+reference+" في منصة أريس لوب. يمكنك فتحها وتنزيلها بعد تسجيل الدخول بنفس حساب الطلب عبر https://www.areesloop.com/my-requests — الرجاء مراجعة البيانات والمواعيد.";
+ const waText="السلام عليكم، تم إتاحة التذكرة الإلكترونية لطلبكم رقم "+reference+" لدى أريس للسفر والسياحة. يمكنك فتحها وتنزيلها بعد تسجيل الدخول بنفس حساب الطلب عبر https://www.areestravel-ksa.com/my-requests — الرجاء مراجعة البيانات والمواعيد.";
  async function shareActualPdf(id:string){
   if(busy)return;
   setBusy(true);setError("");setMessage("");

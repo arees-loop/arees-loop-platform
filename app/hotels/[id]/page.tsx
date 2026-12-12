@@ -13,8 +13,8 @@ export async function generateMetadata({params}:{params:Promise<{id:string}>}){
  const {id}=await params;const offer=await getOffer(id);
  if(!offer)return {title:"العرض غير متاح",robots:{index:false,follow:false}};
  const images=Array.isArray(offer.imageUrls)?offer.imageUrls.filter((x):x is string=>typeof x==="string"):[];
- const image=images[0]||offer.bannerUrl||"/Image/social/arees-loop-whatsapp-preview.png";
- return buildPageMetadata({title:offer.title,description:offer.description||"تفاصيل عرض الفندق عبر أريس لوب",path:`/hotels/${encodeURIComponent(id)}`,image,imageWidth:1200,imageHeight:1200,imageType:image.includes(".png")?"image/png":image.includes(".jpg")?"image/jpeg":"image/webp",imageAlt:offer.title});
+ const image=images[0]||offer.bannerUrl||"/api/og/share?service=hotels";
+ return buildPageMetadata({title:offer.title,description:offer.description||"تفاصيل عرض الفندق عبر أريس للسفر والسياحة",path:`/hotels/${encodeURIComponent(id)}`,image,imageWidth:1200,imageHeight:1200,imageType:image.includes(".png")?"image/png":image.includes(".jpg")?"image/jpeg":"image/webp",imageAlt:offer.title});
 }
 export default async function HotelOfferPage({params}:{params:Promise<{id:string}>}){
  const {id}=await params;const offer=await getOffer(id);if(!offer)notFound();
