@@ -27,7 +27,7 @@ export default function AdminInvitePage(){
  return <main dir="rtl" className="min-h-screen bg-[#FBF8F0] px-5 py-14 text-[#123F38]">
   <div className="mx-auto max-w-md rounded-[30px] border border-[#D8C79D]/55 bg-white/90 p-8 shadow-[0_24px_70px_rgba(72,55,22,.12)]">
    <div className="mb-8 text-center">
-    <div className="mb-3 text-[11px] font-black tracking-[.28em] text-[#B88918]">AREES LOOP · ADMIN ACCESS</div>
+    <div className="mb-3 text-[11px] font-black tracking-[.28em] text-[#B88918]">AREES TRAVEL KSA · ADMIN ACCESS</div>
     <h1 className="text-2xl font-black">تفعيل حساب الإدارة</h1>
     <p className="mt-2 text-sm text-black/50">أنشئ كلمة المرور الخاصة بحسابك لإكمال التفعيل.</p>
    </div>

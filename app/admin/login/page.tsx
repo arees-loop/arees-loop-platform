@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
 
       if (!response.ok || !data?.success) {
         if (data?.error === "ADMIN_ACCOUNT_REQUIRED") {
-          setError("هذا الحساب غير مخول بالدخول إلى إدارة أريس لوب.");
+          setError("هذا الحساب غير مخول بالدخول إلى إدارة أريس للحلول المتكاملة.");
         } else if (data?.error === "INVALID_CREDENTIALS") {
           setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
         } else if (data?.error === "RATE_LIMIT_EXCEEDED") {
@@ -68,12 +68,12 @@ export default function AdminLoginPage() {
                   priority
                   className="mx-auto mt-8 h-auto w-[180px] drop-shadow-[0_12px_28px_rgba(80,65,30,.16)]"
                 />
-                <h1 className="mt-5 text-center text-4xl font-extrabold leading-tight">إدارة أريس لوب</h1>
+                <h1 className="mt-5 text-center text-4xl font-extrabold leading-tight">إدارة أريس للحلول المتكاملة</h1>
                 <p className="mt-4 max-w-md text-sm leading-7 text-[#526B65]">
-                  بوابتك لإدارة أريس لوب. راجع، قرّر، وأنجز — وخلي الباقي علينا 😄
+                  بوابتك لإدارة أريس للحلول المتكاملة. راجع، قرّر، وأنجز — وخلي الباقي علينا 😄
                 </p>
               </div>
-              <div className="mt-10"><p className="text-sm font-bold text-[#9A7318]">يوم إداري جميل يبدأ من هنا ✨</p><p className="mt-2 text-xs text-[#687B76]">ركّز على القرار... أريس لوب يرتّب لك التفاصيل.</p></div>
+              <div className="mt-10"><p className="text-sm font-bold text-[#9A7318]">يوم إداري جميل يبدأ من هنا ✨</p><p className="mt-2 text-xs text-[#687B76]">ركّز على القرار... أريس للحلول المتكاملة يرتّب لك التفاصيل.</p></div>
             </div>
           </section>
 
