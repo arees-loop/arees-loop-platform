@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
     short_name: "أريس للسفر",
     description: "خدمات السفر والسياحة والتجارب والحجوزات من أريس للسفر والسياحة.",
-    start_url: "/",
+    start_url: "/?source=arees-travel-pwa",
     scope: "/",
     display: "standalone",
     background_color: "#FFFFFF",
