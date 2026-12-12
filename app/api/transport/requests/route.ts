@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes, createHash, randomInt } from "node:crypto";
+import { checkRateLimit, createIpRateLimitKey, AUTH_RATE_LIMITS } from "@/lib/rate-limit";
 import { getCurrentSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { sendTransportInquiryNotification } from "@/lib/transport-email";
@@ -13,12 +14,16 @@ const CODE = /^\d{1,4}$/;
 export async function POST(request: NextRequest) {
   try {
     const requiredSession=await getCurrentSession();
-    if(!requiredSession)return NextResponse.json({success:false,message:"يجب تسجيل الدخول قبل إرسال الطلب.",code:"AUTH_REQUIRED"},{status:401,headers:{"Cache-Control":"no-store"}});
     const body: unknown = await request.json();
     if (!body || typeof body !== "object") return msg("الطلب غير صالح.",400);
     const data = body as Record<string, unknown>;
     if (data.website) return msg("الطلب غير صالح.",400); // Honeypot
     const kind = data.kind;
+    if(!requiredSession && kind!=="DRIVING_LICENSE")return NextResponse.json({success:false,message:"يجب تسجيل الدخول قبل إرسال الطلب.",code:"AUTH_REQUIRED"},{status:401,headers:{"Cache-Control":"no-store"}});
+    if(!requiredSession){
+      const limit=checkRateLimit({key:createIpRateLimitKey("guest-license",request),...AUTH_RATE_LIMITS.registerByIp});
+      if(!limit.allowed)return msg("طلبات كثيرة. حاول لاحقاً.",429);
+    }
     if (kind !== "FLIGHT" && kind !== "FERRY" && kind !== "VISA" && kind !== "DRIVING_LICENSE") return msg("نوع الخدمة غير صالح.",400);
     const name = String(data.customerName??"").trim();
     const email = String(data.customerEmail??"").trim().toLowerCase() || null;
@@ -113,7 +118,7 @@ export async function POST(request: NextRequest) {
     await prisma.transportRequest.update({where:{id:created.id},data:{notificationStatus:mailed?"SENT":"FAILED",emailedAt:mailed?new Date():null}})
       .catch(error=>console.error("Transport notification status update failed",error));
     return NextResponse.json({success:true,data:{
-      reference,trackingToken,kind,customerName:name,origin,destination,travelDate:day,adults,children,infants,
+      reference,trackingToken,guest:!session,kind,customerName:name,origin,destination,travelDate:day,adults,children,infants,
       phone:"+"+countryCode+phone,tripType,returnDate:returnDay||null,itinerary,notice:"تم تسجيل طلبك بنجاح. الطلب ليس حجزاً مؤكداً ولا يتضمن سداداً، وسيتواصل معك فريق أريس.",
     }},{status:201,headers:{"Cache-Control":"no-store"}});
   } catch(error) {

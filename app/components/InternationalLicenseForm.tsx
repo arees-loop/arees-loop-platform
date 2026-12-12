@@ -1,5 +1,4 @@
 "use client";
-import AuthenticatedRequestGate from "@/app/components/AuthenticatedRequestGate";
 import {storeCustomerClaim} from "@/lib/customer-request-claims";
 import Link from "next/link";
 import {useState,type FormEvent} from "react";
@@ -44,9 +43,11 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
  const [name,setName]=useState(""),[nationality,setNationality]=useState(""),[residence,setResidence]=useState(""),[destination,setDestination]=useState(""),[countryCode,setCountryCode]=useState("966"),[customCode,setCustomCode]=useState(""),[phone,setPhone]=useState(""),[email,setEmail]=useState("");
  const [travelDate,setTravelDate]=useState(""),[height,setHeight]=useState(""),[eyeColor,setEyeColor]=useState(""),[licenseValidUntil,setLicenseValidUntil]=useState(""),[deliveryAddress,setDeliveryAddress]=useState(""),[deliveryLink,setDeliveryLink]=useState(""),[notes,setNotes]=useState("");
  const [files,setFiles]=useState<Record<Slot,File|null>>({PASSPORT:null,LOCAL_LICENSE:null,PORTRAIT:null});
+ const [claim,setClaim]=useState("");
+ const [guest,setGuest]=useState(false);
  const [uploaded,setUploaded]=useState<Slot[]>([]),[reference,setReference]=useState(""),[claimSaved,setClaimSaved]=useState(true);
  const [busy,setBusy]=useState(false),[sent,setSent]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const pick=(slot:Slot,file:File|null)=>{if(reference)return;setFiles(old=>({...old,[slot]:file}));};
+ const pick=(slot:Slot,file:File|null)=>{if(busy||uploaded.includes(slot))return;setFiles(old=>({...old,[slot]:file}));};
  const payloadNotes=()=>{
   const summary=[
    "طلب رخصة قيادة دولية — نموذج الرخصة المعتمد",
@@ -74,7 +75,7 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
    }
    const summary=payloadNotes();
    if(summary.length>1200)throw Error("الملاحظات طويلة؛ اختصرها ثم أعد الإرسال.");
-   let ref=reference;
+   let ref=reference,token=claim;
    if(!ref){
     const response=await fetch("/api/transport/requests",{
      method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},
@@ -87,11 +88,13 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
      })
     });
     const result=await response.json().catch(()=>null);
-    if(response.status===401||result?.code==="AUTH_REQUIRED"){window.location.assign("/login?next="+encodeURIComponent("/international-driving-license"));return;}
     if(!response.ok||!result?.success||!result?.data?.reference)throw Error(result?.message||"لم يتم إنشاء الطلب. أعد المحاولة.");
     ref=result.data.reference;
+    token=result.data.trackingToken;
+    setClaim(token);
+    setGuest(result.data.guest===true);
     setReference(ref);
-    setClaimSaved(storeCustomerClaim({reference:ref,token:result.data.trackingToken}));
+    if(result.data.guest)setClaimSaved(storeCustomerClaim({reference:ref,token}));
    }
    const finished=new Set(uploaded);
    for(const doc of requiredDocuments){
@@ -100,7 +103,7 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
     if(!file)throw Error("الرجاء إعادة اختيار المستند الناقص: "+doc.title);
     const form=new FormData();
     form.set("reference",ref);form.set("purpose","DOCUMENT");form.set("label",doc.title);form.set("file",file);
-    const response=await fetch("/api/customer/request-attachments",{method:"POST",credentials:"include",body:form});
+    const response=await fetch("/api/customer/request-attachments",{method:"POST",credentials:"include",headers:{"x-arees-request-token":token},body:form});
     const result=await response.json().catch(()=>null);
     if(!response.ok||!result?.success)throw Error("تم إنشاء الطلب رقم "+ref+" لكن تعذر رفع "+doc.title+": "+(result?.message||"حاول مجدداً دون إنشاء طلب آخر."));
     finished.add(doc.slot);setUploaded([...finished]);
@@ -127,15 +130,17 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
     </aside>
     <section id="license-form" className="scroll-mt-28 rounded-3xl border border-[#D4AF37]/35 bg-white p-5 shadow-sm md:p-8">
       <h2 className="text-xl font-black">نموذج طلب الرخصة الدولية</h2>
-      <p className="mt-2 text-sm text-[#61736C]">بيانات الطلب والمستندات المطلوبة — تُحفظ المرفقات في التخزين الخاص ويُعرض الطلب في «طلباتي».</p>
-      {reference&&<p role="status" className="mt-4 rounded-xl border border-[#D4AF37]/45 bg-[#FFFAEE] p-3 text-sm"><b>رقم الطلب:</b> <span dir="ltr" className="font-mono">{reference}</span>{!claimSaved&&<span className="block text-xs">احتفظ بالرقم لمتابعة الطلب.</span>}</p>}
+      <p className="mt-2 text-sm text-[#61736C]">أرسل طلبك مباشرة من دون تسجيل الدخول. نحتفظ بمستنداتك في تخزين خاص.</p>
+      {reference&&<p role="status" className="mt-4 rounded-xl border border-[#D4AF37]/45 bg-[#FFFAEE] p-3 text-sm"><b>رقم الطلب:</b> <span dir="ltr" className="font-mono">{reference}</span>{!claimSaved&&<span className="block text-xs">تعذّر حفظ المتابعة على هذا الجهاز. احتفظ بالرقم للتواصل مع خدمة العملاء.</span>}</p>}
       {error&&<p role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-bold text-red-800">{error}</p>}
       {notice&&<p role="status" className="mt-4 rounded-xl border border-green-300 bg-green-50 p-4 text-sm font-bold text-green-800">{notice}</p>}
       {sent?<div className="mt-6 rounded-2xl border border-[#B8D3BD] bg-[#F4FBF4] p-5">
         <p className="text-lg font-black">تم تسجيل الطلب والمرفقات بنجاح.</p>
         <p className="mt-2 text-sm">حالة طلبك الآن: جديد — قيد مراجعة الإدارة. لا يُعد هذا إصداراً للرخصة أو تأكيداً للدفع.</p>
-        <Link href={"/my-requests?reference="+encodeURIComponent(reference)} className="mt-4 inline-flex rounded-xl bg-[#0D3B34] px-5 py-3 text-sm font-bold text-white">انتقل إلى طلباتي ←</Link>
-      </div>:<AuthenticatedRequestGate><form onSubmit={send} className="mt-5 grid gap-4 sm:grid-cols-2">
+        {guest&&claimSaved&&<p className="mt-2 text-sm">تابع طلبك من «طلباتي» على هذا المتصفح. استخدم جهازك الشخصي فقط.</p>}
+        {guest&&email.trim()&&claimSaved&&<LicenseAccount name={name.trim()} email={email.trim()} reference={reference}/>}
+        {(!guest||claimSaved)&&<Link href={"/my-requests?reference="+encodeURIComponent(reference)} className="mt-4 inline-flex rounded-xl bg-[#0D3B34] px-5 py-3 text-sm font-bold text-white">انتقل إلى طلباتي ←</Link>}
+      </div>:<form onSubmit={send} className="mt-5 grid gap-4 sm:grid-cols-2">
        <label className={label}>الاسم الكامل<input required disabled={!!reference} minLength={2} maxLength={100} autoComplete="name" className={field} value={name} onChange={e=>setName(e.target.value)}/></label>
        <label className={label}>الجنسية<input required disabled={!!reference} maxLength={80} className={field} value={nationality} onChange={e=>setNationality(e.target.value)}/></label>
        <label className={label}>بلد الإقامة<input required disabled={!!reference} maxLength={100} className={field} value={residence} onChange={e=>setResidence(e.target.value)}/></label>
@@ -147,27 +152,88 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
        <label className={label}>مفتاح الدولة<select disabled={!!reference} className={field} value={countryCode} onChange={e=>setCountryCode(e.target.value)}>{codes.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
        {countryCode==="other"&&<label className={label}>مفتاح الاتصال<input disabled={!!reference} required inputMode="numeric" pattern="[0-9]{1,4}" className={field} value={customCode} onChange={e=>setCustomCode(e.target.value)}/></label>}
        <label className={label}>رقم الهاتف<input disabled={!!reference} required minLength={6} maxLength={15} inputMode="tel" pattern="[0-9]{6,15}" className={field} value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,""))}/></label>
-       <label className={label}>البريد الإلكتروني (اختياري)<input disabled={!!reference} type="email" maxLength={180} className={field} value={email} onChange={e=>setEmail(e.target.value)}/></label>
+       <label className={label}>البريد الإلكتروني (اختياري لإنشاء حساب بعد الإرسال)<input disabled={!!reference} type="email" maxLength={180} className={field} value={email} onChange={e=>setEmail(e.target.value)}/></label>
        <label className={label+" sm:col-span-2"}>عنوان التوصيل (المدينة والحي)<input disabled={!!reference} required maxLength={180} className={field} value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)}/></label>
        <label className={label+" sm:col-span-2"}>رابط موقع التوصيل من الخرائط<input disabled={!!reference} required type="url" placeholder="https://maps.google.com/..." className={field} value={deliveryLink} onChange={e=>setDeliveryLink(e.target.value)}/></label>
        <div className="sm:col-span-2 rounded-2xl border border-[#D4AF37]/35 bg-[#FAF8F2] p-4">
         <h3 className="text-sm font-black">المرفقات الإلزامية (3)</h3>
         <p className="mt-1 text-xs">المسموح PDF وJPG وPNG وWebP، بحد أقصى 5 ميجابايت لكل ملف. لا تشارك مستنداتك عبر رابط عام.</p>
-        <div className="mt-4 grid gap-3">{requiredDocuments.map(doc=><label key={doc.slot} className="rounded-xl border border-[#E0D2B4] bg-white p-4 text-xs font-bold">
+        <div className="mt-4 grid gap-3">{requiredDocuments.map(doc=><label key={doc.slot} className="min-w-0 rounded-xl border border-[#E0D2B4] bg-white p-4 text-xs font-bold">
          <span className="block text-sm">{doc.title} {uploaded.includes(doc.slot)?"✓ تم الحفظ":""}</span>
          <span className="mb-2 block font-normal text-[#62746A]">{doc.hint}</span>
-         <input disabled={!!reference} required={!reference} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" className="max-w-full text-xs" onChange={e=>pick(doc.slot,e.target.files?.[0]||null)}/>
+         <span className={`relative flex min-h-12 items-center gap-3 rounded-xl border p-2 shadow-[inset_0_2px_5px_#0002] focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[#0D3B34] ${files[doc.slot]?"border-emerald-600 bg-emerald-50 text-emerald-900":"border-red-500 bg-red-50 text-red-800 hover:bg-red-100"}`}>
+          <span className={`shrink-0 rounded-lg px-3 py-2 text-white ${files[doc.slot]?"bg-emerald-800":"bg-red-700"}`}>
+           {uploaded.includes(doc.slot)?"تم الرفع":files[doc.slot]?"تغيير الملف":"اختيار ملف"}
+          </span>
+          <span aria-live="polite" className="min-w-0 break-all">{files[doc.slot]?<>✓ <bdi>{files[doc.slot]?.name}</bdi></>:"لم يتم اختيار ملف"}</span>
+          <input aria-label={doc.title} disabled={busy||uploaded.includes(doc.slot)} required={!uploaded.includes(doc.slot)} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" className="absolute inset-0 h-full w-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-default" onChange={e=>pick(doc.slot,e.target.files?.[0]||null)}/>
+         </span>
         </label>)}</div>
        </div>
        <label className={label+" sm:col-span-2"}>ملاحظات إضافية (اختياري)<textarea disabled={!!reference} maxLength={300} rows={3} className={field} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
-       <p className="sm:col-span-2 rounded-xl bg-[#F8F1E2] p-3 text-xs leading-6">عند إرسال الطلب تُحفظ المستندات في ملف الطلب ولا يتم إصدار الرخصة أو استيفاء رسوم تلقائياً. إضافة الرخصة للسلة غير مفعلة في هذا النموذج لحين اكتمال ربط الطلب بالمستندات والسداد.</p>
+       <p className="sm:col-span-2 rounded-xl bg-[#F8F1E2] p-3 text-xs leading-6">إرسال الطلب للمراجعة فقط، ولا يترتب عليه دفع أو إصدار تلقائي. يمكنك إنشاء حساب بعد الإرسال.</p>
        <div className="sm:col-span-2 flex flex-wrap justify-center gap-3">
         <button type="submit" disabled={busy} className="min-w-[210px] rounded-xl bg-[#0D3B34] px-6 py-3 text-sm font-black text-white disabled:opacity-50">{busy?"جارٍ حفظ الطلب والمستندات...":reference?"إعادة محاولة رفع المستندات الناقصة":"إرسال طلب الرخصة والمستندات"}</button>
         <a href="https://wa.me/966580091220" target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#B38A25] px-5 py-3 text-sm font-black">واتساب للاستفسارات</a>
        </div>
-      </form></AuthenticatedRequestGate>}
+      </form>}
     </section>
    </div>
   </div>
  </main>;
+}
+
+function LicenseAccount({name,email,reference}:{name:string;email:string;reference:string}){
+ const [step,setStep]=useState<"start"|"password"|"send"|"code">("start");
+ const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState("");
+ const next="/my-requests?reference="+encodeURIComponent(reference)+"&linkLicense=1";
+ async function post(path:string,body:Record<string,string>){
+  const response=await fetch("/api/auth/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const result=await response.json();
+  if(!response.ok||!result.success){
+   if(result.error==="EMAIL_ALREADY_EXISTS"||result.error==="EMAIL_ALREADY_VERIFIED")throw Error("إذا كان لديك حساب، سجّل الدخول بالبريد نفسه لربط الطلب.");
+   if(response.status===429)throw Error("محاولات كثيرة. حاول لاحقاً.");
+   throw Error(path==="verify-email/confirm"?"راجع رمز التحقق أو اطلب رمزاً جديداً.":"تعذّر إكمال الخطوة. طلب الرخصة محفوظ.");
+  }
+  return result;
+ }
+ async function submit(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(busy)return;
+  const form=new FormData(event.currentTarget);
+  setBusy(true);setMessage("");
+  try{
+   if(step==="code"&&form.get("code")){
+    const result=await post("verify-email/confirm",{email,code:String(form.get("code")).trim()});
+    if(result.data?.sessionCreated)window.location.assign(next);
+    else setMessage("سجّل الدخول بالبريد المؤكد لربط الطلب.");
+    return;
+   }
+   if(step==="password"){
+    const [firstName,...rest]=name.split(/\s+/);
+    await post("register",{email,firstName,lastName:rest.join(" "),role:"CUSTOMER",password:String(form.get("password"))});
+    setStep("send");
+   }
+   await post("verify-email/request",{email});
+   setStep("code");setMessage("أدخل الرمز المرسل إلى بريدك.");
+  }catch(err){setMessage(err instanceof Error?err.message:"تعذّر الاتصال. طلبك محفوظ.");}
+  finally{setBusy(false);}
+ }
+ return <div className="mt-4 border-t border-emerald-900/20 pt-3 text-sm">
+  <p>لمتابعة الطلب من أي جهاز، أنشئ حساباً اختيارياً باسمك وبريدك <bdi>{email}</bdi> أو ادخل بحسابك المؤكد بنفس البريد.</p>
+  {step==="start"?<button type="button" onClick={()=>setStep("password")} className="mt-2 font-bold underline">إنشاء حساب ببيانات الطلب</button>:
+   <form onSubmit={submit} className="mt-3 grid gap-2">
+    {step==="password"&&<label>كلمة مرور جديدة (8 خانات على الأقل، حرف إنجليزي ورقم)
+     <input name="password" autoComplete="new-password" type="password" required minLength={8} maxLength={72} pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" className="block w-full rounded-lg border bg-white p-3"/>
+    </label>}
+    {step==="code"&&<label>رمز التحقق
+     <input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="block w-full rounded-lg border bg-white p-3"/>
+    </label>}
+    <button disabled={busy} className="rounded-lg bg-[#0D3B34] p-3 font-bold text-white">{busy?"لحظة…":step==="code"?"تأكيد البريد وربط الطلب":step==="send"?"إرسال الرمز":"إنشاء الحساب وإرسال الرمز"}</button>
+    {step==="code"&&<button type="button" disabled={busy} onClick={()=>{setStep("send");setMessage("");}}>طلب رمز جديد</button>}
+    <span role="status">{message}</span>
+   </form>}
+  <Link className="mt-2 block underline" href={"/login?next="+encodeURIComponent(next)}>تسجيل الدخول وربط الطلب</Link>
+ </div>;
 }

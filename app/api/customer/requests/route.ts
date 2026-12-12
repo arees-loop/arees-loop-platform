@@ -35,6 +35,15 @@ export async function POST(request:NextRequest){
     const session=await getCurrentSession();
     if(!session && !claims.length)
       return NextResponse.json({success:true,data:[]},{headers:{"Cache-Control":"no-store"}});
+    // Only link the single guest request explicitly selected after registration/login.
+    const link=(body as {linkLicense?:unknown}|null)?.linkLicense;
+    const claim=claims.find(item=>item.reference===link);
+    if(claim && session?.user.role==="CUSTOMER" && session.user.status==="ACTIVE" && session.user.emailVerifiedAt){
+      await prisma.transportRequest.updateMany({
+        where:{...claim,kind:"DRIVING_LICENSE",userId:null,customerEmail:session.user.email.toLowerCase()},
+        data:{userId:session.user.id,trackingTokenHash:null},
+      });
+    }
     // Reference alone never grants access. A login session or 256-bit private claim is required.
     const auth=[
       ...(session?[{userId:session.user.id}]:[]),
