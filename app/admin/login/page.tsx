@@ -58,11 +58,11 @@ export default function AdminLoginPage() {
             <div className="flex h-full min-h-[360px] flex-col justify-between">
               <div>
                 <span className="inline-flex rounded-full border border-[#B88716]/30 bg-white/45 px-4 py-2 text-[11px] font-bold tracking-[.18em] text-[#8D6814]">
-                  AREES LOOP · ADMIN
+                  AREES TRAVEL KSA · ADMIN
                 </span>
                 <Image
                   src="/Logo/arees-shiny-monogram.png"
-                  alt="Arees Loop"
+                  alt="أريس ترافل السعودية"
                   width={180}
                   height={180}
                   priority
@@ -80,7 +80,7 @@ export default function AdminLoginPage() {
           <section className="p-7 md:p-12">
             <p className="text-xs font-bold tracking-[.16em] text-[#B88716]">ADMIN ACCESS</p>
             <h2 className="mt-3 text-3xl font-extrabold">تسجيل دخول الإدارة</h2>
-            <p className="mt-2 text-sm text-[#607873]">استخدم حساب الإدارة المعتمد لدى Arees Loop.</p>
+            <p className="mt-2 text-sm text-[#607873]">استخدم حساب الإدارة المعتمد لدى أريس ترافل السعودية.</p>
 
             <form onSubmit={handleLogin} className="mt-8 space-y-5">
               <label className="block">
@@ -112,7 +112,7 @@ export default function AdminLoginPage() {
             </form>
 
             <div className="mt-7 border-t border-[#0D463D]/10 pt-5 text-xs text-[#718681]">
-              <Link href="/" className="font-bold hover:text-[#B88716]">العودة إلى Arees Loop</Link>
+              <Link href="/" className="font-bold hover:text-[#B88716]">العودة إلى أريس ترافل السعودية</Link>
             </div>
           </section>
         </div>
