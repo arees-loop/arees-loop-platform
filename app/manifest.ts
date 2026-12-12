@@ -2,11 +2,12 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    id: "https://www.areestravel-ksa.com/",
+    // Keep the original production app identity while making it origin-relative.
+    id: "/",
     name: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
     short_name: "أريس للسفر",
     description: "خدمات السفر والسياحة والتجارب والحجوزات من أريس للسفر والسياحة.",
-    start_url: "/",
+    start_url: "/app-launch",
     scope: "/",
     display: "standalone",
     background_color: "#FFFFFF",
