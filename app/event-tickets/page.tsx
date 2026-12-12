@@ -2,7 +2,7 @@ import type {Metadata} from "next";
 import Link from "next/link";
 
 export const metadata:Metadata={
-  title:"تذاكر الفعاليات | قريباً في أريس للسفر والسياحة",
+  title:"تذاكر الفعاليات | قريباً",
   description:"قريباً: خدمة اكتشاف تذاكر الفعاليات السعودية من شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة. للتواصل: 0580091220.",
   robots:{index:false,follow:true},
   alternates:{canonical:"https://www.areestravel-ksa.com/event-tickets"},
