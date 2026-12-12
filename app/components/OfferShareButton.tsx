@@ -8,6 +8,7 @@ type Props = {
   text?: string;
   url?: string;
   className?: string;
+  compact?: boolean;
 };
 
 function absoluteUrl(value: string) {
@@ -20,7 +21,7 @@ function fileNameFor(url: string, type: string) {
   return `arees-offer.${extension === "jpeg" ? "jpg" : extension}`;
 }
 
-export default function OfferShareButton({ title, imageUrl, text, url, className = "" }: Props) {
+export default function OfferShareButton({ title, imageUrl, text, url, compact=false, className = "" }: Props) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -41,6 +42,15 @@ export default function OfferShareButton({ title, imageUrl, text, url, className
     const caption = [title, text, shareUrl].filter(Boolean).join("\n");
 
     try {
+      if(compact){
+        if(navigator.share){
+          try{await navigator.share({title,url:shareUrl});return;}
+          catch(error){if(error instanceof Error&&error.name==="AbortError")return;}
+        }
+        try{await navigator.clipboard.writeText(shareUrl);setMessage("تم نسخ رابط العرض");}
+        catch{window.prompt("انسخ رابط العرض",shareUrl);}
+        return;
+      }
       const image = imageUrl ? absoluteUrl(imageUrl) : "";
       const probe = image ? new File([], "arees-offer.jpg", { type: "image/jpeg" }) : null;
       const canShareImage = Boolean(
@@ -77,6 +87,20 @@ export default function OfferShareButton({ title, imageUrl, text, url, className
       setBusy(false);
     }
   }
+
+  if(compact)return (
+    <div className="flex items-center gap-2">
+      <span role="status" className="text-xs text-[#0D3B34]">{message}</span>
+      <button type="button" onClick={()=>void share()} disabled={busy}
+        aria-label="مشاركة العرض" title="مشاركة العرض"
+        className="grid size-10 cursor-pointer place-items-center rounded-full border border-[#B99124]/40 bg-white text-[#0D3B34] hover:bg-[#FFF4D4] focus-visible:outline-2 disabled:opacity-50">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <path d="M8.6 10.5 15.4 6.5M8.6 13.5 15.4 17.5"/>
+        </svg>
+      </button>
+    </div>
+  );
 
   return (
     <div className={className}>

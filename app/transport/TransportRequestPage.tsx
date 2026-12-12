@@ -20,7 +20,7 @@ const policies={
   FERRY:"تخضع شروط التعديل والإلغاء والاسترداد لسياسة شركة البواخر المشغّلة ودرجة الحجز وموعد الرحلة. العرض لا يضمن توفر المقاعد حتى التأكيد النهائي.",
 };
 
-export default function TransportRequestPage({kind}:{kind:Kind}) {
+export default function TransportRequestPage({kind,sharedOfferId}:{kind:Kind;sharedOfferId?:string}) {
   const ferry=kind==="FERRY", title=ferry?"حجوزات البواخر":"حجوزات الطيران";
   const [offers,setOffers]=useState<Offer[]>([]);
   const [offersError,setOffersError]=useState(false);
@@ -50,7 +50,7 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
     let live=true;
     async function refreshOffers(){
       try {
-        const response=await fetch("/api/transport/offers?kind="+kind,{cache:"no-store"});
+        const response=await fetch("/api/transport/offers?kind="+kind+(sharedOfferId?"&offer="+encodeURIComponent(sharedOfferId):""),{cache:"no-store"});
         const data=response.ok?await response.json():null;
         if(!live)return;
         if(data?.success){
@@ -63,7 +63,7 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
     void refreshOffers();
     const interval=setInterval(()=>void refreshOffers(),60000);
     return()=>{live=false;clearInterval(interval);};
-  },[kind]);
+  },[kind,sharedOfferId]);
 
   useEffect(()=>{
     if(offers.length<2||offersPaused)return;
@@ -171,8 +171,8 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
                         <span className={`rounded-full px-3 py-1 font-black ${offer.operationStatus==="SUSPENDED"?"bg-red-50 text-red-800":offer.operationStatus==="UNKNOWN"?"bg-amber-50 text-amber-800":"bg-emerald-50 text-emerald-800"}`}>{offer.operationStatus==="SUSPENDED"?"متوقف مؤقتاً":offer.operationStatus==="UNKNOWN"?"قيد التأكيد":"متاح للاستفسار"}</span>
                       </div>
                       {(offer.description||offer.operationNote)&&<p className="border-t border-[#0D3B34]/10 px-4 py-3 text-xs leading-6 text-[#0D3B34]/75">{ferry?offer.operationNote||offer.description:[offer.description,offer.operationNote].filter(Boolean).join(" · ")}</p>}
-                      <div className="border-t border-[#0D3B34]/10 px-4 py-3">
-                        <OfferShareButton title={offer.title} imageUrl={offer.imageUrls?.[0]||offer.bannerUrl} text={[offer.carrierName,offer.origin&&offer.destination?`${offer.origin} ← ${offer.destination}`:null,offer.travelDate?new Date(offer.travelDate).toLocaleDateString("ar-SA",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}):ferry?"الموعد يؤكد عند إرسال الطلب":null,!ferry&&offer.description,offer.amountSar!==null?`${offer.amountSar.toLocaleString("ar-SA")} ر.س`:null].filter(Boolean).join(" · ")} />
+                      <div className={ferry?"border-t border-[#0D3B34]/10 px-4 py-3":"flex justify-end px-3 pb-2"}>
+                        <OfferShareButton compact={!ferry} url={ferry?undefined:"/flights?offer="+encodeURIComponent(offer.id)} title={offer.title} imageUrl={offer.imageUrls?.[0]||offer.bannerUrl} text={[offer.carrierName,offer.origin&&offer.destination?`${offer.origin} ← ${offer.destination}`:null,offer.travelDate?new Date(offer.travelDate).toLocaleDateString("ar-SA",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}):ferry?"الموعد يؤكد عند إرسال الطلب":null,!ferry&&offer.description,offer.amountSar!==null?`${offer.amountSar.toLocaleString("ar-SA")} ر.س`:null].filter(Boolean).join(" · ")} />
                       </div>
                     </article>
                   ))}
