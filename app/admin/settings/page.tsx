@@ -1,7 +1,7 @@
 import Link from "next/link";
 export default function PlatformSettingsPage(){
 const items=[
-{href:"/admin/settings/payment-methods",icon:"▣",title:"المدفوعات",description:"جميع وسائل الدفع والسداد، التقسيط، المحافظ، التحويل البنكي والقيود والتكاملات في صفحة واحدة."},
+{href:"/admin/settings/payment-methods",icon:"▣",title:"وسائل الدفع والسداد",description:"جميع وسائل الدفع والسداد، التقسيط، المحافظ، التحويل البنكي والقيود والتكاملات في صفحة واحدة."},
 {href:"/admin/navigation",icon:"◉",title:"إظهار وإخفاء روابط الهيدر",description:"التحكم في ظهور روابط القائمة العلوية للزوار دون حذف الصفحات."},
 {href:"/admin/success-partners",icon:"✧",title:"شركاء النجاح — الشريط المتحرك",description:"إضافة الشعارات وتعديل ظهورها وترتيبها بالصفحة الرئيسية."},
 {href:"/admin/users",icon:"♙",title:"المستخدمون والصلاحيات",description:"إدارة المستخدمين الإداريين وصلاحيات الوصول حسب الدور."}
