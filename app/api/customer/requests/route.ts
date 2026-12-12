@@ -36,11 +36,11 @@ export async function POST(request:NextRequest){
     if(!session && !claims.length)
       return NextResponse.json({success:true,data:[]},{headers:{"Cache-Control":"no-store"}});
     // Only link the single guest request explicitly selected after registration/login.
-    const link=(body as {linkLicense?:unknown}|null)?.linkLicense;
+    const link=(body as {linkTravel?:unknown}|null)?.linkTravel;
     const claim=claims.find(item=>item.reference===link);
     if(claim && session?.user.role==="CUSTOMER" && session.user.status==="ACTIVE" && session.user.emailVerifiedAt){
       await prisma.transportRequest.updateMany({
-        where:{...claim,kind:"DRIVING_LICENSE",userId:null,customerEmail:session.user.email.toLowerCase()},
+        where:{...claim,kind:{in:["DRIVING_LICENSE","FLIGHT","FERRY"]},userId:null,customerEmail:session.user.email.toLowerCase()},
         data:{userId:session.user.id,trackingTokenHash:null},
       });
     }

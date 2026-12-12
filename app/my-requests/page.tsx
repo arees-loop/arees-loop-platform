@@ -86,7 +86,7 @@ export default function MyRequestsPage(){
     fetch("/api/customer/requests",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({claims:readCustomerClaims(),linkLicense:new URLSearchParams(window.location.search).get("linkLicense")==="1"?focusRef:undefined}),
+      body:JSON.stringify({claims:readCustomerClaims(),linkTravel:new URLSearchParams(window.location.search).get("linkTravel")==="1"?focusRef:undefined}),
       signal:abort.signal,
       cache:"no-store",
     }).then(async r=>{

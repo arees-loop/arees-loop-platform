@@ -19,9 +19,9 @@ export async function POST(request: NextRequest) {
     const data = body as Record<string, unknown>;
     if (data.website) return msg("الطلب غير صالح.",400); // Honeypot
     const kind = data.kind;
-    if(!requiredSession && kind!=="DRIVING_LICENSE")return NextResponse.json({success:false,message:"يجب تسجيل الدخول قبل إرسال الطلب.",code:"AUTH_REQUIRED"},{status:401,headers:{"Cache-Control":"no-store"}});
+    if(!requiredSession && !["DRIVING_LICENSE","FLIGHT","FERRY"].includes(String(kind)))return NextResponse.json({success:false,message:"يجب تسجيل الدخول قبل إرسال الطلب.",code:"AUTH_REQUIRED"},{status:401,headers:{"Cache-Control":"no-store"}});
     if(!requiredSession){
-      const limit=checkRateLimit({key:createIpRateLimitKey("guest-license",request),...AUTH_RATE_LIMITS.registerByIp});
+      const limit=checkRateLimit({key:createIpRateLimitKey("guest-transport",request),...AUTH_RATE_LIMITS.registerByIp});
       if(!limit.allowed)return msg("طلبات كثيرة. حاول لاحقاً.",429);
     }
     if (kind !== "FLIGHT" && kind !== "FERRY" && kind !== "VISA" && kind !== "DRIVING_LICENSE") return msg("نوع الخدمة غير صالح.",400);

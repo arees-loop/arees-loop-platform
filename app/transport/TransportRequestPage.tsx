@@ -1,5 +1,6 @@
 "use client";
-import AuthenticatedRequestGate from "@/app/components/AuthenticatedRequestGate";
+import GuestRequestAccount, {startAccount} from "@/app/components/GuestRequestAccount";
+import RequestAttachments from "@/app/components/RequestAttachments";
 import { AirportLookup } from "@/app/components/AviationLookup";
 import OfferImageCarousel from "@/app/components/OfferImageCarousel";
 import OfferShareButton from "@/app/components/OfferShareButton";
@@ -9,7 +10,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 type Kind="FLIGHT"|"FERRY";
 type Offer={id:string;title:string;description:string|null;carrierName:string|null;origin:string|null;destination:string|null;travelDate:string|null;scheduleType?:string;scheduleData?:unknown;imageUrls:string[];amountSar:number|null;adultPriceSar:number|null;childPriceSar:number|null;infantPriceSar:number|null;priceUnit:string|null;bannerUrl:string|null;operationStatus:string;operationNote:string|null};
-type Confirmation={reference:string;trackingToken:string;kind:string;customerName:string;origin:string;destination:string;travelDate:string;adults:number;children:number;infants:number;phone:string;notice:string;tripType?:string;returnDate?:string|null;itinerary?:{origin:string;destination:string;travelDate:string}[]};
+type Confirmation={guest:boolean;submittedEmail:string;reference:string;trackingToken:string;kind:string;customerName:string;origin:string;destination:string;travelDate:string;adults:number;children:number;infants:number;phone:string;notice:string;tripType?:string;returnDate?:string|null;itinerary?:{origin:string;destination:string;travelDate:string}[]};
 const codes=[["966","السعودية +966"],["249","السودان +249"],["20","مصر +20"],["971","الإمارات +971"],["974","قطر +974"],["965","الكويت +965"],["973","البحرين +973"],["968","عُمان +968"],["1","أمريكا/كندا +1"],["44","بريطانيا +44"],["other","دولة أخرى"]];
 const field="w-full min-w-0 rounded-2xl border border-[#C5AE73]/35 bg-[#FCFBF6] px-4 py-3.5 text-sm text-[#0D3B34] outline-[#B69034]";
 const label="flex flex-col gap-2 text-sm font-bold text-[#183E36]";
@@ -72,9 +73,19 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
     return()=>window.clearInterval(timer);
   },[offers.length,offersPaused]);
 
+  const [guestVisitor,setGuestVisitor]=useState(false);
+  useEffect(()=>{
+    const abort=new AbortController();
+    fetch("/api/auth/me",{cache:"no-store",signal:abort.signal})
+      .then(r=>setGuestVisitor(r.status===401)).catch(()=>{});
+    return ()=>abort.abort();
+  },[]);
+  const [autoAccount,setAutoAccount]=useState(false);
+  const [progress,setProgress]=useState<Awaited<ReturnType<typeof startAccount>>>();
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(busy)return;
+    const password=autoAccount&&email.trim()?String(new FormData(event.currentTarget).get("newPassword")||""):"";
     setError("");
     setBusy(true);
     try {
@@ -92,9 +103,14 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
       });
       const body=await result.json().catch(()=>null);
       if(!result.ok||!body?.success){setError(body?.message||"تعذر إرسال الطلب، حاول مجدداً.");return;}
-      const saved=storeCustomerClaim({reference:body.data.reference,token:body.data.trackingToken});
+      const saved=!body.data.guest||storeCustomerClaim({reference:body.data.reference,token:body.data.trackingToken});
       setClaimSaved(saved);
-      setConfirmation(body.data);
+      setProgress(undefined);
+      setConfirmation({...body.data,submittedEmail:email.trim()});
+      if(body.data.guest&&saved&&password){
+        setProgress(await startAccount(body.data.customerName,email.trim(),password));
+      }
+      setAutoAccount(false);
     }catch{setError("تعذر الاتصال بالخدمة حالياً. أعد المحاولة.");}
     finally{setBusy(false);}
   }
@@ -113,7 +129,7 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,0.9fr)_minmax(0,1.3fr)]">
           <aside className="min-w-0 space-y-4 lg:sticky lg:top-28">
-            <div className="offer-studio relative overflow-hidden rounded-[30px] border border-[#D4AF37]/30 bg-[#0D3B34] p-4 text-white shadow-[0_22px_60px_rgba(13,59,52,.2)] sm:p-5"
+            {offers.length>0&&<div className="offer-studio relative overflow-hidden rounded-[30px] border border-[#D4AF37]/30 bg-[#0D3B34] p-4 text-white shadow-[0_22px_60px_rgba(13,59,52,.2)] sm:p-5"
               onMouseEnter={()=>setOffersPaused(true)} onMouseLeave={()=>setOffersPaused(false)} onFocusCapture={()=>setOffersPaused(true)} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setOffersPaused(false);}}>
               <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full border border-[#E8CC85]/20 offer-studio-orbit" />
               <div className="pointer-events-none absolute -bottom-20 -right-12 h-56 w-56 rounded-full border border-white/10 offer-studio-orbit offer-studio-orbit-slow" />
@@ -171,9 +187,8 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
                 </div>
                 {offers.length>1&&<p className="relative z-10 text-center text-[10px] text-white/50">يتغير العرض تلقائياً · أوقفه بالمرور أو التركيز</p>}
               </>}
-              {!offersError&&offers.length===0&&<div className="relative z-10 rounded-2xl border border-dashed border-white/25 bg-white/5 p-6 text-sm leading-8 text-white/85">سيتم عرض الأسعار ومواعيد الرحلات هنا عند نشرها من إدارة أريس.</div>}
-            </div>
-            {offers.length>0&&<section aria-labelledby="offer-schedule-heading" className="overflow-hidden rounded-[24px] border border-[#D4AF37]/35 bg-white shadow-[0_12px_38px_rgba(13,59,52,.06)]">
+            </div>}
+            {offers.some(o=>o.travelDate)&&<section aria-labelledby="offer-schedule-heading" className="overflow-hidden rounded-[24px] border border-[#D4AF37]/35 bg-white shadow-[0_12px_38px_rgba(13,59,52,.06)]">
               <div className="flex items-center justify-between gap-3 border-b border-[#0D3B34]/10 bg-[#FBF8EF] px-4 py-3">
                 <div><h3 id="offer-schedule-heading" className="text-sm font-black">{ferry?"مواعيد البواخر المنشورة":"مواعيد الرحلات المنشورة"}</h3><p className="mt-1 text-[10px] text-[#0D3B34]/60">اختر موعداً للاطلاع على العرض</p></div>
                 <span className="rounded-full bg-[#0D3B34]/5 px-2.5 py-1 text-[10px] font-bold">{offers.filter(o=>o.travelDate).length} مواعيد</span>
@@ -186,7 +201,6 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
                     <span className="text-left"><span className="block text-xs font-black text-[#9C7922]">{offer.adultPriceSar!==null?`بالغ ${offer.adultPriceSar.toLocaleString("ar-SA")} ر.س`:offer.amountSar!==null?`${offer.amountSar.toLocaleString("ar-SA")} ر.س`:"اطلب السعر"}</span><span className={`mt-1 block text-[10px] font-bold ${offer.operationStatus==="SUSPENDED"?"text-red-700":offer.operationStatus==="UNKNOWN"?"text-amber-700":"text-emerald-700"}`}>{offer.operationStatus==="SUSPENDED"?"متوقف":offer.operationStatus==="UNKNOWN"?"قيد التأكيد":"متاح للاستفسار"}</span></span>
                   </button>;
                 })}
-                {offers.every(o=>!o.travelDate)&&<p className="px-4 py-5 text-xs leading-6 text-[#0D3B34]/65">لا توجد مواعيد منشورة حالياً. أرسل طلباً وسيتأكد الفريق من أقرب موعد متاح.</p>}
               </div>
               <p className="border-t border-[#0D3B34]/10 px-4 py-2 text-[10px] leading-5 text-[#0D3B34]/55">المواعيد والأسعار إرشادية؛ تأكيد المقعد والسعر النهائي من فريق أريس بعد مراجعة الطلب.</p>
             </section>}
@@ -217,21 +231,27 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
                   <p className="sm:col-span-2">التواصل: <b dir="ltr">{confirmation.phone}</b></p>
                 </div>
                 <p className="mt-5 text-sm leading-8">سيراجع موظف أريس الطلب ويتواصل معك على الرقم المدخل لإرسال السعر والتوفر. <strong>لا يعتبر الطلب تذكرة أو حجزاً مؤكداً.</strong></p>
+                {confirmation.guest&&claimSaved&&<p className="mt-3 text-sm">يمكنك متابعة طلبك من هذا المتصفح. استخدم جهازك الشخصي فقط.</p>}
+                {confirmation.guest&&claimSaved&&confirmation.submittedEmail&&(busy?<p role="status">تم حفظ الطلب. جارٍ تجهيز الحساب…</p>:<GuestRequestAccount name={confirmation.customerName.trim()} email={confirmation.submittedEmail} reference={confirmation.reference} progress={progress}/>)}
+                {claimSaved&&<details className="mt-4 rounded-xl border border-[#D4AF37]/40 p-3">
+                  <summary className="cursor-pointer font-bold">إرفاق مستندات للطلب (اختياري)</summary>
+                  <RequestAttachments reference={confirmation.reference}/>
+                </details>}
                 {!claimSaved&&<p role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7">تعذر حفظ رمز متابعة الطلب في هذا المتصفح. احتفظ برقم الطلب، وسجّل الدخول إلى حسابك لمتابعته إذا أرسلته من حساب مسجّل.</p>}
                 <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <Link href={`/my-requests?reference=${encodeURIComponent(confirmation.reference)}`} className="rounded-full bg-[#0D3B34] px-8 py-3 font-black text-white shadow-md">متابعة الطلب ←</Link>
-                  <button type="button" onClick={()=>{setConfirmation(null);setNotes("");}} className="rounded-full border border-[#D4AF37]/50 bg-white px-8 py-3 font-bold">إرسال طلب جديد</button>
+                  {claimSaved&&<Link href={`/my-requests?reference=${encodeURIComponent(confirmation.reference)}`} className="rounded-full bg-[#0D3B34] px-8 py-3 font-black text-white shadow-md">متابعة الطلب ←</Link>}
+                  <button type="button" disabled={busy} onClick={()=>{setConfirmation(null);setNotes("");}} className="rounded-full border border-[#D4AF37]/50 bg-white px-8 py-3 font-bold">إرسال طلب جديد</button>
                 </div>
               </div>
             ):(
               <>
                 <h2 className="text-2xl font-black">بيانات طلب {title}</h2>
-                <p className="mt-2 text-sm leading-7 text-[#0D3B34]/65">املأ البيانات التالية للتواصل معك بعرض السعر. تتطلب العملية تسجيل الدخول أولاً، ولا تتطلب الدفع عند إرسال الطلب.</p>
+                <p className="mt-2 text-sm leading-7 text-[#0D3B34]/65">املأ البيانات التالية للتواصل معك بعرض السعر. أرسل طلبك مباشرة دون تسجيل دخول أو دفع.</p>
                 {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">{error}</p>}
-                <AuthenticatedRequestGate><form id="transport-request-form-fields" onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
+                <form id="transport-request-form-fields" onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
                   <input type="text" name="website" autoComplete="off" tabIndex={-1} aria-hidden="true" className="hidden"/>
                   <label className={label}>اسم المسافر / مقدم الطلب *<input className={field} required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="الاسم الكامل"/></label>
-                  <label className={label}>البريد الإلكتروني (اختياري)<input className={field} type="email" value={email} maxLength={180} onChange={e=>setEmail(e.target.value)} placeholder="example@email.com"/></label>
+                  <label className={label}>البريد الإلكتروني (اختياري لإنشاء حساب بعد الإرسال)<input className={field} type="email" value={email} maxLength={180} onChange={e=>{setEmail(e.target.value);setAutoAccount(false);}} placeholder="example@email.com"/></label>
                   <div className="sm:col-span-2">
                     <p className="mb-2 text-sm font-bold">الجوال الأساسي * <span className="font-normal text-red-700">يجب أن يكون فعالاً وقابلاً للتواصل</span></p>
                     <div className="grid gap-2 sm:grid-cols-[180px_1fr]">
@@ -287,6 +307,15 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
                   </div>
                   <label className={label+" sm:col-span-2"}>ملاحظات أو متطلبات خاصة<textarea className={field} value={notes} onChange={e=>setNotes(e.target.value)} rows={4} maxLength={1200} placeholder="رحلة ذهاب فقط/ملاحظات الأمتعة أو المقاعد أو غيرها..."/></label>
                   <div className="sm:col-span-2 rounded-2xl bg-[#F7F2E6] p-4 text-xs leading-7 text-[#0D3B34]/80">بإرسال الطلب، أوافق على استخدام بيانات التواصل المقدمة للرد على الاستفسار. {policies[kind]}</div>
+                  {guestVisitor&&email.trim()&&<div className="sm:col-span-2 text-sm">
+                    <label className="flex cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={autoAccount} onChange={e=>setAutoAccount(e.target.checked)}/>
+                      إنشاء حساب تلقائياً ببياناتي بعد إرسال الطلب (اختياري)
+                    </label>
+                    {autoAccount&&<label className={label+" mt-2"}>كلمة مرور جديدة (8 خانات على الأقل، حرف إنجليزي ورقم)
+                      <input type="password" name="newPassword" autoComplete="new-password" className={field} required minLength={8} maxLength={72} pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"/>
+                    </label>}
+                  </div>}
                   <div className="sm:col-span-2 mt-2 flex flex-wrap justify-center gap-3">
                     <a href={`https://wa.me/966580091220?text=${encodeURIComponent(ferry?"السلام عليكم، أرغب في الاستفسار عن حجز باخرة.":"السلام عليكم، أرغب في الاستفسار عن حجز طيران.")}`}
                       target="_blank" rel="noopener noreferrer"
@@ -295,7 +324,7 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
                     </a>
                     <button type="submit" disabled={busy} className="inline-flex min-w-[170px] justify-center rounded-full bg-[#0D3B34] px-6 py-3.5 text-sm font-black text-white shadow-sm transition hover:bg-[#176154] disabled:opacity-50">{busy?"جارٍ إرسال الطلب...":"إرسال طلب"}</button>
                   </div>
-                </form></AuthenticatedRequestGate>
+                </form>
               </>
             )}
           </section>

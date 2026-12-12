@@ -1,4 +1,6 @@
 "use client";
+import GuestRequestAccount from "./GuestRequestAccount";
+import RequestFilePicker from "./RequestFilePicker";
 import {storeCustomerClaim} from "@/lib/customer-request-claims";
 import Link from "next/link";
 import {useState,type FormEvent} from "react";
@@ -138,7 +140,7 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
         <p className="text-lg font-black">تم تسجيل الطلب والمرفقات بنجاح.</p>
         <p className="mt-2 text-sm">حالة طلبك الآن: جديد — قيد مراجعة الإدارة. لا يُعد هذا إصداراً للرخصة أو تأكيداً للدفع.</p>
         {guest&&claimSaved&&<p className="mt-2 text-sm">تابع طلبك من «طلباتي» على هذا المتصفح. استخدم جهازك الشخصي فقط.</p>}
-        {guest&&email.trim()&&claimSaved&&<LicenseAccount name={name.trim()} email={email.trim()} reference={reference}/>}
+        {guest&&email.trim()&&claimSaved&&<GuestRequestAccount name={name.trim()} email={email.trim()} reference={reference}/>}
         {(!guest||claimSaved)&&<Link href={"/my-requests?reference="+encodeURIComponent(reference)} className="mt-4 inline-flex rounded-xl bg-[#0D3B34] px-5 py-3 text-sm font-bold text-white">انتقل إلى طلباتي ←</Link>}
       </div>:<form onSubmit={send} className="mt-5 grid gap-4 sm:grid-cols-2">
        <label className={label}>الاسم الكامل<input required disabled={!!reference} minLength={2} maxLength={100} autoComplete="name" className={field} value={name} onChange={e=>setName(e.target.value)}/></label>
@@ -161,13 +163,7 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
         <div className="mt-4 grid gap-3">{requiredDocuments.map(doc=><label key={doc.slot} className="min-w-0 rounded-xl border border-[#E0D2B4] bg-white p-4 text-xs font-bold">
          <span className="block text-sm">{doc.title} {uploaded.includes(doc.slot)?"✓ تم الحفظ":""}</span>
          <span className="mb-2 block font-normal text-[#62746A]">{doc.hint}</span>
-         <span className={`relative flex min-h-12 items-center gap-3 rounded-xl border p-2 shadow-[inset_0_2px_5px_#0002] focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-[#0D3B34] ${files[doc.slot]?"border-emerald-600 bg-emerald-50 text-emerald-900":"border-red-500 bg-red-50 text-red-800 hover:bg-red-100"}`}>
-          <span className={`shrink-0 rounded-lg px-3 py-2 text-white ${files[doc.slot]?"bg-emerald-800":"bg-red-700"}`}>
-           {uploaded.includes(doc.slot)?"تم الرفع":files[doc.slot]?"تغيير الملف":"اختيار ملف"}
-          </span>
-          <span aria-live="polite" className="min-w-0 break-all">{files[doc.slot]?<>✓ <bdi>{files[doc.slot]?.name}</bdi></>:"لم يتم اختيار ملف"}</span>
-          <input aria-label={doc.title} disabled={busy||uploaded.includes(doc.slot)} required={!uploaded.includes(doc.slot)} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" className="absolute inset-0 h-full w-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-default" onChange={e=>pick(doc.slot,e.target.files?.[0]||null)}/>
-         </span>
+         <RequestFilePicker label={doc.title} file={files[doc.slot]} required uploaded={uploaded.includes(doc.slot)} disabled={busy} onChange={file=>pick(doc.slot,file)}/>
         </label>)}</div>
        </div>
        <label className={label+" sm:col-span-2"}>ملاحظات إضافية (اختياري)<textarea disabled={!!reference} maxLength={300} rows={3} className={field} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
@@ -181,59 +177,4 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
    </div>
   </div>
  </main>;
-}
-
-function LicenseAccount({name,email,reference}:{name:string;email:string;reference:string}){
- const [step,setStep]=useState<"start"|"password"|"send"|"code">("start");
- const [busy,setBusy]=useState(false);
- const [message,setMessage]=useState("");
- const next="/my-requests?reference="+encodeURIComponent(reference)+"&linkLicense=1";
- async function post(path:string,body:Record<string,string>){
-  const response=await fetch("/api/auth/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const result=await response.json();
-  if(!response.ok||!result.success){
-   if(result.error==="EMAIL_ALREADY_EXISTS"||result.error==="EMAIL_ALREADY_VERIFIED")throw Error("إذا كان لديك حساب، سجّل الدخول بالبريد نفسه لربط الطلب.");
-   if(response.status===429)throw Error("محاولات كثيرة. حاول لاحقاً.");
-   throw Error(path==="verify-email/confirm"?"راجع رمز التحقق أو اطلب رمزاً جديداً.":"تعذّر إكمال الخطوة. طلب الرخصة محفوظ.");
-  }
-  return result;
- }
- async function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();
-  if(busy)return;
-  const form=new FormData(event.currentTarget);
-  setBusy(true);setMessage("");
-  try{
-   if(step==="code"&&form.get("code")){
-    const result=await post("verify-email/confirm",{email,code:String(form.get("code")).trim()});
-    if(result.data?.sessionCreated)window.location.assign(next);
-    else setMessage("سجّل الدخول بالبريد المؤكد لربط الطلب.");
-    return;
-   }
-   if(step==="password"){
-    const [firstName,...rest]=name.split(/\s+/);
-    await post("register",{email,firstName,lastName:rest.join(" "),role:"CUSTOMER",password:String(form.get("password"))});
-    setStep("send");
-   }
-   await post("verify-email/request",{email});
-   setStep("code");setMessage("أدخل الرمز المرسل إلى بريدك.");
-  }catch(err){setMessage(err instanceof Error?err.message:"تعذّر الاتصال. طلبك محفوظ.");}
-  finally{setBusy(false);}
- }
- return <div className="mt-4 border-t border-emerald-900/20 pt-3 text-sm">
-  <p>لمتابعة الطلب من أي جهاز، أنشئ حساباً اختيارياً باسمك وبريدك <bdi>{email}</bdi> أو ادخل بحسابك المؤكد بنفس البريد.</p>
-  {step==="start"?<button type="button" onClick={()=>setStep("password")} className="mt-2 font-bold underline">إنشاء حساب ببيانات الطلب</button>:
-   <form onSubmit={submit} className="mt-3 grid gap-2">
-    {step==="password"&&<label>كلمة مرور جديدة (8 خانات على الأقل، حرف إنجليزي ورقم)
-     <input name="password" autoComplete="new-password" type="password" required minLength={8} maxLength={72} pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" className="block w-full rounded-lg border bg-white p-3"/>
-    </label>}
-    {step==="code"&&<label>رمز التحقق
-     <input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="block w-full rounded-lg border bg-white p-3"/>
-    </label>}
-    <button disabled={busy} className="rounded-lg bg-[#0D3B34] p-3 font-bold text-white">{busy?"لحظة…":step==="code"?"تأكيد البريد وربط الطلب":step==="send"?"إرسال الرمز":"إنشاء الحساب وإرسال الرمز"}</button>
-    {step==="code"&&<button type="button" disabled={busy} onClick={()=>{setStep("send");setMessage("");}}>طلب رمز جديد</button>}
-    <span role="status">{message}</span>
-   </form>}
-  <Link className="mt-2 block underline" href={"/login?next="+encodeURIComponent(next)}>تسجيل الدخول وربط الطلب</Link>
- </div>;
 }
