@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 const SITE_URL = "https://www.areestravel-ksa.com";
-const SITE_NAME = "أريس للسفر والسياحة";
+const SITE_NAME = "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة";
+const CONTACT = " للتواصل: 0580091220.";
+const BRANDED_SHARE_SERVICES = new Set(["/", "/flights", "/ferries", "/hotels", "/visas", "/international-driving-license", "/discover", "/services", "/events", "/guides", "/guides/directory"]);
 
 type PageMetadataInput = {
   title: string;
@@ -30,13 +32,23 @@ export function buildPageMetadata({
     .replace(/\s*\|\s*Arees Loop$/i, "")
     .replace(/Arees Loop/gi, "Arees Travel")
     .replace(/أريس لوب/g, "أريس للسفر والسياحة");
-  const pageDescription = description
+  const cleanedDescription = description
     .replace(/Arees Loop/gi, "Arees Travel")
     .replace(/أريس لوب/g, "أريس للسفر والسياحة");
+  const pageDescription = cleanedDescription.includes("0580091220") ? cleanedDescription : `${cleanedDescription.trim()}${CONTACT}`;
   const pageImageAlt = imageAlt
     .replace(/Arees Loop/gi, "Arees Travel")
     .replace(/أريس لوب/g, "أريس للسفر والسياحة");
-  const imageUrl = new URL(image, SITE_URL).toString();
+  const routePath = path.split("?")[0];
+  const service = routePath.split("/").filter(Boolean)[0] || "general";
+  const query = new URLSearchParams(path.split("?")[1] || "");
+  const category = query.get("type");
+  const imageUrl = new URL(
+    BRANDED_SHARE_SERVICES.has(routePath)
+      ? `/api/og/share?service=${encodeURIComponent(service)}${category ? `&type=${encodeURIComponent(category)}` : ""}`
+      : image,
+    SITE_URL,
+  ).toString();
   const pageUrl = new URL(path, SITE_URL).toString();
 
   return {
@@ -55,7 +67,7 @@ export function buildPageMetadata({
       siteName: SITE_NAME,
       title: pageTitle,
       description: pageDescription,
-      images: [{ url: imageUrl, width: imageWidth, height: imageHeight, type: imageType, alt: pageImageAlt }],
+      images: [{ url: imageUrl, width: BRANDED_SHARE_SERVICES.has(routePath) ? 1200 : imageWidth, height: BRANDED_SHARE_SERVICES.has(routePath) ? 630 : imageHeight, type: BRANDED_SHARE_SERVICES.has(routePath) ? "image/png" : imageType, alt: pageImageAlt }],
     },
     twitter: {
       card: "summary_large_image",

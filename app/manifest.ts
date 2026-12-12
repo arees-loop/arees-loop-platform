@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "https://www.areestravel-ksa.com/",
-    name: "Arees Travel",
-    short_name: "Arees Travel",
+    name: "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+    short_name: "أريس للسفر",
     description: "خدمات السفر والسياحة والتجارب والحجوزات من أريس للسفر والسياحة.",
     start_url: "/",
     scope: "/",
@@ -16,14 +16,14 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: "rtl",
     icons: [
       {
-        src: "/icons/arees-travel-icon-192.png",
-        sizes: "192x192",
+        src: "/Logo/arees-integrated-solutions-logo.png",
+        sizes: "1080x1080",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/arees-travel-icon-512.png",
-        sizes: "512x512",
+        src: "/Logo/arees-integrated-solutions-logo.png",
+        sizes: "1080x1080",
         type: "image/png",
         purpose: "any",
       },

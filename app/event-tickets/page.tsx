@@ -2,17 +2,20 @@ import type {Metadata} from "next";
 import Link from "next/link";
 
 export const metadata:Metadata={
-  title:"تذاكر الفعاليات | قريباً في أريس لوب",
-  description:"قريباً في أريس لوب: تجربة جديدة لاكتشاف تذاكر الفعاليات السعودية، من الحفلات إلى العروض والرياضة والتجارب العائلية.",
+  title:"تذاكر الفعاليات | قريباً في أريس للسفر والسياحة",
+  description:"قريباً: خدمة اكتشاف تذاكر الفعاليات السعودية من شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة. للتواصل: 0580091220.",
   robots:{index:false,follow:true},
-  alternates:{canonical:"https://www.areesloop.com/event-tickets"},
+  alternates:{canonical:"https://www.areestravel-ksa.com/event-tickets"},
   openGraph:{
-    title:"تذاكر الفعاليات — قريباً | Arees Loop",
-    description:"لحظات أكبر، وتجارب أقرب. قريباً عالم الفعاليات السعودية في أريس لوب.",
+    title:"تذاكر الفعاليات — قريباً | أريس للسفر والسياحة",
+    description:"خدمة تذاكر الفعاليات من أريس للسفر والسياحة. للتواصل: 0580091220.",
     type:"website",
     locale:"ar_SA",
-    url:"https://www.areesloop.com/event-tickets",
-  }
+    url:"https://www.areestravel-ksa.com/event-tickets",
+    siteName:"شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة",
+    images:[{url:"https://www.areestravel-ksa.com/api/og/share?service=events",width:1200,height:630,type:"image/png",alt:"تذاكر الفعاليات من أريس للسفر والسياحة"}],
+  },
+  twitter:{card:"summary_large_image",title:"تذاكر الفعاليات — قريباً | أريس للسفر والسياحة",description:"خدمة تذاكر الفعاليات من أريس للسفر والسياحة. للتواصل: 0580091220.",images:["https://www.areestravel-ksa.com/api/og/share?service=events"]},
 };
 
 const categories=[
@@ -34,7 +37,7 @@ export default function EventTicketsPage(){
         <div className="relative z-10 grid items-center gap-11 lg:grid-cols-[1.15fr_.85fr]">
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#D1AF58]/50 bg-white/65 px-4 py-2 text-xs font-black text-[#986E1D] shadow-sm">
-              <span aria-hidden="true" className="size-2 rounded-full bg-[#CDA13E]"/> AREES LOOP · EVENT TICKETS
+              <span aria-hidden="true" className="size-2 rounded-full bg-[#CDA13E]"/> أريس للسفر والسياحة · تذاكر الفعاليات
             </p>
             <h1 id="events-headline" className="mt-8 text-4xl font-black leading-[1.5] tracking-tight sm:text-5xl md:text-6xl">
               تذاكر الفعاليات
@@ -43,7 +46,7 @@ export default function EventTicketsPage(){
             <p className="mt-7 max-w-xl text-xl font-extrabold leading-relaxed md:text-2xl">لحظات أكبر. تجارب أقرب. وذكريات ما تتكرر.</p>
             <p className="mt-5 max-w-xl text-sm leading-8 text-[#48665B] md:text-base">
               من نبض الحفلات إلى حماس الملاعب ومتعة المواسم السعودية…
-              نجهّز ليك تجربة جديدة لاكتشاف تذاكر الفعاليات، ونعمل على أن تبدأ رحلة الحجز وتنتهي داخل أريس لوب.
+              نجهّز ليك تجربة جديدة لاكتشاف تذاكر الفعاليات عبر أريس للسفر والسياحة.
             </p>
             <div className="mt-8 inline-flex flex-wrap items-center gap-2 rounded-2xl border border-[#D1AD56]/45 bg-white/70 px-5 py-3 text-xs font-bold text-[#8B692C] backdrop-blur-lg">
               <span aria-hidden="true">✦</span> ترقّبوا الإطلاق <span aria-hidden="true">✦</span> شراكات الحجز قيد التجهيز
@@ -55,7 +58,7 @@ export default function EventTicketsPage(){
               <div className="relative overflow-hidden bg-[linear-gradient(140deg,#0D3B34,#275D50)] p-8 text-white md:p-10">
                 <div aria-hidden="true" className="absolute -left-12 -top-24 size-72 rounded-full border-[26px] border-[#D8BD75]/15"/>
                 <div className="relative flex items-center justify-between text-[10px] font-extrabold tracking-widest text-[#E8CD93]">
-                  <span>AREES LOOP</span><span>SAUDI EVENTS</span>
+                  <span>AREES TRAVEL</span><span>SAUDI EVENTS</span>
                 </div>
                 <div aria-hidden="true" className="relative mt-12 flex justify-center text-[100px] leading-none drop-shadow-xl">🎟️</div>
                 <p className="relative mt-8 text-center text-[11px] font-extrabold tracking-[.2em] text-[#E8CD93]">COMING SOON</p>
