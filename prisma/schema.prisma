@@ -1112,3 +1112,14 @@ model CardPaymentAttempt {
   @@index([userId, createdAt])
   @@index([status, createdAt])
 }
+
+
+/** Dedicated KSA payment provider credentials; never read from public endpoints. */
+model KsaPaymentProviderConfig {
+  provider String @id
+  encryptedCredentials Json
+  enabled Boolean @default(false)
+  updatedById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
