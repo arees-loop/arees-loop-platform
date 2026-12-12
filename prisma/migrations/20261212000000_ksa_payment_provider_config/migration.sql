@@ -1,4 +1,4 @@
--- Schema-only migration. Do not execute until Arees Travel KSA database isolation is verified.
+-- Additive schema-only migration for the EXISTING shared Arees platform database. Requires explicit production migration approval and a verified backup. No data is deleted.
 CREATE TABLE "KsaPaymentProviderConfig" (
   "provider" TEXT NOT NULL,
   "encryptedCredentials" JSONB NOT NULL,
