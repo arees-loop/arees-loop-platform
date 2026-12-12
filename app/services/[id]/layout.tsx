@@ -8,6 +8,6 @@ export async function generateMetadata({params}:{params:Promise<{id:string}>}):P
  if(!service)return {title:"الخدمة غير متاحة",robots:{index:false,follow:false}};
  const image=service.images[0]?.url||"/api/og/share?service=services";
  const description=(service.descriptionAr||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,180)||"اكتشف تفاصيل التجربة عبر أريس للسفر والسياحة";
- return buildPageMetadata({title:service.nameAr,description,path:`/services/${encodeURIComponent(id)}`,image,imageWidth:1200,imageHeight:630,imageType:image.includes(".png")?"image/png":image.includes(".jpg")||image.includes(".jpeg")?"image/jpeg":"image/webp",imageAlt:service.nameAr});
+ return buildPageMetadata({title:service.nameAr,description,path:`/services/${encodeURIComponent(id)}`,image,imageWidth:1200,imageHeight:image.startsWith("/api/og/")?630:1200,imageType:image.startsWith("/api/og/")||/\.png(?:$|\?)/i.test(image)?"image/png":/\.jpe?g(?:$|\?)/i.test(image)?"image/jpeg":"image/webp",index:true,imageAlt:service.nameAr});
 }
 export default function Layout({children}:{children:React.ReactNode}){return children;}

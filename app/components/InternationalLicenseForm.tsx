@@ -1,4 +1,5 @@
 "use client";
+import OfferShareButton from "./OfferShareButton";
 import GuestRequestAccount from "./GuestRequestAccount";
 import RequestFilePicker from "./RequestFilePicker";
 import {storeCustomerClaim} from "@/lib/customer-request-claims";
@@ -6,30 +7,6 @@ import Link from "next/link";
 import {useState,type FormEvent} from "react";
 
 type Slot="PASSPORT"|"LOCAL_LICENSE"|"PORTRAIT";
-function LicenseShare({title}:{title:string}){
- const [message,setMessage]=useState("");
- async function share(){
-  setMessage("");
-  const url=new URL("/international-driving-license",window.location.origin).href;
-  if(navigator.share){
-   try{await navigator.share({title,url});return;}
-   catch(error){if(error instanceof Error&&error.name==="AbortError")return;}
-  }
-  try{await navigator.clipboard.writeText(url);setMessage("تم نسخ رابط العرض");}
-  catch{window.prompt("انسخ رابط العرض",url);}
- }
- return <div className="flex items-center gap-2">
-  <span role="status" className="text-xs">{message}</span>
-  <button type="button" aria-label="مشاركة العرض" title="مشاركة العرض" onClick={share}
-    className="grid size-10 shrink-0 place-items-center rounded-full text-[#E7C779] hover:bg-white/10 focus-visible:outline-2">
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-      <path d="M8.6 10.5 15.4 6.5M8.6 13.5 15.4 17.5"/>
-    </svg>
-  </button>
- </div>;
-}
-
 const requiredDocuments:{slot:Slot;title:string;hint:string}[]=[
  {slot:"PASSPORT",title:"صورة جواز السفر",hint:"صفحة بيانات الجواز كاملة وواضحة"},
  {slot:"LOCAL_LICENSE",title:"صورة رخصة القيادة المحلية السارية",hint:"الوجه الأمامي للرخصة أو المستند الذي يحتوي بياناتها"},
@@ -121,7 +98,7 @@ export default function InternationalLicenseForm({offer,priceUnavailable}:{price
     <aside className="rounded-3xl border border-[#D4AF37]/45 bg-[#0D3B34] p-5 text-white shadow-lg lg:sticky lg:top-28">
       <div className="flex items-center justify-between gap-2">
        <p className="text-xs font-black text-[#E7C779]">خدمات أريس · إصدار بالطلب</p>
-       <LicenseShare title={offer?.title||"رخصة القيادة الدولية"}/>
+       <OfferShareButton imageUrl="/international-driving-license/share.jpg" url="/international-driving-license" title={offer?.title||"رخصة القيادة الدولية"}/>
       </div>
       <h1 className="mt-3 text-2xl font-black">{offer?.title||"رخصة القيادة الدولية"}</h1>
       <div className="mt-4 overflow-hidden rounded-2xl bg-[#F8F3E7]"><img src={offer?.bannerUrl||"/Image/social/arees-license-share.webp"} onError={e=>{if(!e.currentTarget.src.endsWith("/arees-license-share.webp"))e.currentTarget.src="/Image/social/arees-license-share.webp";}} alt="رخصة القيادة الدولية" className="aspect-square w-full object-contain"/></div>

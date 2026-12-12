@@ -9,6 +9,6 @@ export async function generateMetadata({params}:{params:Promise<{id:string}>}):P
  if(!offer)return {title:"التأشيرة غير متاحة",robots:{index:false,follow:false}};
  const images=Array.isArray(offer.imageUrls)?offer.imageUrls.filter((x):x is string=>typeof x==="string"&&x.trim().length>0):[];
  const image=[...images,offer.bannerUrl].find((value)=>{if(typeof value!=="string")return false;try{const url=new URL(value,"https://www.areestravel-ksa.com");return (url.protocol==="https:"||url.protocol==="http:")&&Boolean(url.hostname)}catch{return false}})||"/api/og/share?service=visas";
- return buildPageMetadata({title:offer.title,description:offer.description||"تفاصيل التأشيرة ومتطلبات التقديم عبر أريس للسفر والسياحة",path:`/visas/${encodeURIComponent(id)}`,image,imageWidth:1200,imageHeight:630,imageType:image.toLowerCase().split("?")[0].endsWith(".png")?"image/png":/\.jpe?g$/i.test(image.split("?")[0])?"image/jpeg":"image/webp",imageAlt:offer.title});
+ return buildPageMetadata({title:offer.title,description:offer.description||"تفاصيل التأشيرة ومتطلبات التقديم عبر أريس للسفر والسياحة",path:`/visas/${encodeURIComponent(id)}`,image,imageWidth:1200,imageHeight:image.startsWith("/api/og/")?630:1200,imageType:image.startsWith("/api/og/")||/\.png(?:$|\?)/i.test(image)?"image/png":/\.jpe?g(?:$|\?)/i.test(image)?"image/jpeg":"image/webp",index:true,imageAlt:offer.title});
 }
 export default function Layout({children}:{children:React.ReactNode}){return children;}

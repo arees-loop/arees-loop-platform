@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
 import RequestServicePage from "@/app/components/RequestServicePage";
-import { buildPageMetadata } from "@/lib/seo-metadata";
-export const metadata: Metadata = buildPageMetadata({title:"إصدار التأشيرات حول العالم",description:"قدّم طلب التأشيرة السياحية أو العائلية أو التجارية عبر أريس للسفر والسياحة. متابعة منظمة للمتطلبات والخيارات المناسبة لوجهتك.",path:"/visas",image:"/Image/hero/arees-visas-banner.webp",imageWidth:2048,imageHeight:682,imageType:"image/webp",imageAlt:"إصدار التأشيرات حول العالم مع أريس للسفر والسياحة",index:true});
+import {offerMetadata} from "@/lib/offer-metadata";
+export const dynamic="force-dynamic";
+export function generateMetadata(){
+  return offerMetadata("VISA","/visas","إصدار التأشيرات حول العالم","قدّم طلب التأشيرة السياحية أو العائلية أو التجارية عبر أريس للسفر والسياحة. متابعة منظمة للمتطلبات والخيارات المناسبة لوجهتك.");
+}
 export default function VisasPage(){return <RequestServicePage kind="VISA"/>;}

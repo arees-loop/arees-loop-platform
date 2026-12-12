@@ -7,7 +7,7 @@ export async function latestLicenseImage(){
       {OR:[{startsAt:null},{startsAt:{lte:now}}]},
       {OR:[{endsAt:null},{endsAt:{gte:now}}]},
     ]},
-    orderBy:[{createdAt:"desc"},{id:"desc"}],
+    orderBy:[{sortOrder:"asc"},{createdAt:"desc"}],
     select:{bannerUrl:true,updatedAt:true},
   }).catch(()=>null);
   if(!offer?.bannerUrl?.startsWith("/api/media?pathname="))return null;
