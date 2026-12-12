@@ -455,7 +455,9 @@ export default function Home() {
     const onWheel=(e:globalThis.WheelEvent)=>{
       if(Math.abs(e.deltaY)<8)return;
       const forward=e.deltaY>0;
-      const insideHero=hero.getBoundingClientRect().top<=2&&hero.getBoundingClientRect().bottom>window.innerHeight*0.35;
+      const heroBounds=hero.getBoundingClientRect();
+      const headerBottom=document.querySelector("header")?.getBoundingClientRect().bottom??0;
+      const insideHero=heroBounds.top<=headerBottom+2&&heroBounds.bottom>window.innerHeight*0.35;
       if(!insideHero)return;
       if(forward&&activeScene>=heroScenes.length-1)return;
       if(!forward&&activeScene<=0)return;
