@@ -9,7 +9,7 @@ import SaveExperienceButton from "./components/SaveExperienceButton";
 import ServiceLoyaltyBanner from "@/app/components/ServiceLoyaltyBanner";
 import PartnerIcon from "./components/PartnerIcon";
 import Script from "next/script";
-import { useEffect, useRef, useState, type MouseEvent, type TouchEvent, type WheelEvent } from "react";
+import { startTransition, useEffect, useRef, useState, type MouseEvent } from "react";
 import { getBrowserCoordinates, reverseGeocode } from "../lib/location";
 import { getTotalLoopPoints, getLoopProgress } from "../lib/loop-progress";
 
@@ -210,7 +210,6 @@ export default function Home() {
   const [lastRewardPoints, setLastRewardPoints] = useState<number | null>(null);
   const [liveServices, setLiveServices] = useState<LiveService[]>([]);
   const [servicesLoadError, setServicesLoadError] = useState(false);
-  const [mouse, setMouse] = useState({ x: 0, y: 0 });
   const [activeScene, setActiveScene] = useState(0);
   const [locationReady, setLocationReady] = useState(false);
   const [showLocationNotice, setShowLocationNotice] = useState(false);
@@ -220,8 +219,6 @@ export default function Home() {
   const [heroLanguage, setHeroLanguage] = useState<"ar" | "en">("ar");
   const wheelLocked = useRef(false);
   const heroRef = useRef<HTMLElement|null>(null);
-  const touchStartY = useRef<number | null>(null);
-  const touchLocked = useRef(false);
   const worldDestinationsRef = useRef<HTMLDivElement | null>(null);
 
   const nearbyServices = userCoords ? liveServices.map(service=>{
@@ -356,7 +353,9 @@ export default function Home() {
 
         if (nearestDistance <= 35) {
           setDetectedLocationScene(heroScenes[nearestIndex]);
-          setActiveScene(nearestIndex);
+          if (!window.matchMedia("(max-width: 767px)").matches) {
+            setActiveScene(nearestIndex);
+          }
           setShowLocationNotice(true);
         } else {
           setDetectedLocationScene(null);
@@ -407,17 +406,38 @@ export default function Home() {
     document.body.style.overflowY = "";
     return () => { document.body.style.overflowY = ""; };
   }, []);
-    const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
+  const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setMouse({ x, y });
+    const hero = e.currentTarget;
+    hero.style.setProperty("--hero-image-x", `${x * -10}px`);
+    hero.style.setProperty("--hero-image-y", `${y * -5}px`);
+    hero.style.setProperty("--hero-copy-x", `${x * 7}px`);
+    hero.style.setProperty("--hero-copy-y", `${y * 4}px`);
+    hero.style.setProperty("--hero-card-rotate-y", `${x * -1.8 - 0.8}deg`);
+    hero.style.setProperty("--hero-card-rotate-x", `${y * 1.2 - 0.25}deg`);
+  };
+
+  const resetMouseParallax = (e: MouseEvent<HTMLElement>) => {
+    for (const property of [
+      "--hero-image-x",
+      "--hero-image-y",
+      "--hero-copy-x",
+      "--hero-copy-y",
+    ]) {
+      e.currentTarget.style.setProperty(property, "0px");
+    }
+    e.currentTarget.style.setProperty("--hero-card-rotate-y", "-0.8deg");
+    e.currentTarget.style.setProperty("--hero-card-rotate-x", "-0.25deg");
   };
 
   const handleHowClick = () => {
     setShowLocationNotice(false);
     wheelLocked.current = false;
-    setActiveScene(heroScenes.length - 1);
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      startTransition(() => setActiveScene(heroScenes.length - 1));
+    }
 
     window.setTimeout(() => {
       document.body.style.overflowY = "auto";
@@ -431,6 +451,7 @@ export default function Home() {
   useEffect(()=>{
     const hero=heroRef.current;
     if(!hero)return;
+    const desktopQuery=window.matchMedia("(min-width: 768px)");
     const onWheel=(e:globalThis.WheelEvent)=>{
       if(Math.abs(e.deltaY)<8)return;
       const forward=e.deltaY>0;
@@ -442,79 +463,35 @@ export default function Home() {
       if(wheelLocked.current)return;
       wheelLocked.current=true;
       setShowLocationNotice(false);
-      setActiveScene(v=>Math.max(0,Math.min(heroScenes.length-1,v+(forward?1:-1))));
+      startTransition(() => setActiveScene(v=>Math.max(0,Math.min(heroScenes.length-1,v+(forward?1:-1)))));
       window.setTimeout(()=>{wheelLocked.current=false;},820);
     };
-    hero.addEventListener("wheel",onWheel,{passive:false});
-    return()=>hero.removeEventListener("wheel",onWheel);
+    const syncDesktopWheel=(event:MediaQueryList|MediaQueryListEvent)=>{
+      if(event.matches)hero.addEventListener("wheel",onWheel,{passive:false});
+      else hero.removeEventListener("wheel",onWheel);
+    };
+    syncDesktopWheel(desktopQuery);
+    desktopQuery.addEventListener("change",syncDesktopWheel);
+    return()=>{
+      desktopQuery.removeEventListener("change",syncDesktopWheel);
+      hero.removeEventListener("wheel",onWheel);
+    };
   },[activeScene]);
 
-  const handleHeroTouchStart = (e: TouchEvent<HTMLElement>) => {
-    touchStartY.current = e.touches[0]?.clientY ?? null;
-  };
-
-  const handleHeroTouchEnd = (e: TouchEvent<HTMLElement>) => {
-    if (touchStartY.current === null || touchLocked.current) {
-      touchStartY.current = null;
-      return;
-    }
-
-    const touchEndY = e.changedTouches[0]?.clientY;
-    if (touchEndY === undefined) {
-      touchStartY.current = null;
-      return;
-    }
-
-    const deltaY = touchStartY.current - touchEndY;
-    touchStartY.current = null;
-
-    const swipeThreshold = 50;
-    const forward = deltaY > swipeThreshold;
-    const backward = deltaY < -swipeThreshold;
-
-    if (!forward && !backward) return;
-
-    if (forward && activeScene < heroScenes.length - 1) {
-      touchLocked.current = true;
-      setShowLocationNotice(false);
-      setActiveScene((current) =>
-        Math.min(heroScenes.length - 1, current + 1),
-      );
-    } else if (forward) {
-      touchLocked.current = true;
-      document.getElementById("how")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    } else if (backward && activeScene > 0) {
-      touchLocked.current = true;
-      setShowLocationNotice(false);
-      setActiveScene((current) => Math.max(0, current - 1));
-    } else {
-      return;
-    }
-
-    window.setTimeout(() => {
-      touchLocked.current = false;
-    }, 820);
-  };
-
   return (
-    <main className="arees-home-page min-h-screen overflow-hidden bg-[#f7f7f2] text-[#082d24]">
+    <main className="arees-home-page min-h-screen overflow-x-clip bg-[#f7f7f2] text-[#082d24]">
       <section
         ref={heroRef}
-        className="relative min-h-screen overflow-hidden bg-[#071713]"
-        style={{ touchAction: "pan-x" }}
+        className="relative min-h-[72svh] overflow-hidden bg-[#071713] md:min-h-screen"
+        style={{ touchAction: "pan-y" }}
         onMouseMove={handleMouseMove}
-        onMouseLeave={() => setMouse({ x: 0, y: 0 })}
-        onTouchStart={handleHeroTouchStart}
-        onTouchEnd={handleHeroTouchEnd}
+        onMouseLeave={resetMouseParallax}
       >
         <div className="absolute inset-0">
           {heroScenes.map((scene, index) => (
             <div
               key={scene.id}
-              className={`absolute inset-0 transition-[opacity,transform] duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`absolute inset-0 transition-[opacity,transform] duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${index > 0 ? "max-md:hidden" : ""} ${
                 index === activeScene
                   ? "scale-100 opacity-100"
                   : index < activeScene
@@ -532,14 +509,13 @@ export default function Home() {
                 }
                 fill
                 sizes="100vw"
-                priority={index <= 1}
+                priority={index === 0}
+                loading={index === 0 ? undefined : "lazy"}
                 className="object-cover object-center"
                 style={{
                   transform:
                     index === activeScene
-                      ? `scale(1.04) translate3d(${mouse.x * -10}px, ${
-                          mouse.y * -5
-                        }px, 0)`
+                      ? "scale(1.04) translate3d(var(--hero-image-x, 0px), var(--hero-image-y, 0px), 0)"
                       : "scale(1.06)",
                   transition:
                     "transform 1000ms cubic-bezier(0.22,1,0.36,1)",
@@ -625,13 +601,13 @@ export default function Home() {
 
         <div
           dir="ltr"
-          className="relative z-20 mx-auto grid min-h-[calc(100vh-88px)] max-w-[1450px] items-center gap-12 px-5 pb-20 pt-8 md:px-8 lg:grid-cols-[1fr_0.92fr] lg:px-12"
+          className="relative z-20 mx-auto grid min-h-[calc(72svh-88px)] max-w-[1450px] items-center gap-7 px-5 pb-14 pt-6 md:min-h-[calc(100vh-88px)] md:gap-12 md:px-8 md:pb-20 md:pt-8 lg:grid-cols-[1fr_0.92fr] lg:px-12"
         >
           <div
             dir={isArabic ? "rtl" : "ltr"}
             className={isArabic ? "text-right" : "text-left"}
             style={{
-              transform: `translate3d(${mouse.x * 7}px, ${mouse.y * 4}px, 0)`,
+              transform: "translate3d(var(--hero-copy-x, 0px), var(--hero-copy-y, 0px), 0)",
               transition: "transform 700ms cubic-bezier(0.22,1,0.36,1)",
             }}
           >
@@ -657,7 +633,7 @@ export default function Home() {
             {(currentScene.id === "world" || currentScene.id === "saudi") && (
               <div
                 dir={isArabic ? "rtl" : "ltr"}
-                className="relative z-40 mt-7 w-[min(760px,calc(100vw-40px))] lg:absolute lg:left-1/2 lg:top-[calc(50%+205px)] lg:-translate-x-1/2"
+                className="relative z-40 mt-7 hidden w-[min(760px,calc(100vw-40px))] md:block lg:absolute lg:left-1/2 lg:top-[calc(50%+205px)] lg:-translate-x-1/2"
               >
                 <div className="rounded-[28px] border border-[#D4AF37]/55 bg-[#0D3B34]/18 p-2.5 shadow-[0_18px_55px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.24)] backdrop-blur-2xl backdrop-saturate-150">
                   <div className="flex items-center gap-2">
@@ -722,16 +698,14 @@ export default function Home() {
 
           {/* MINISTRY-STYLE CLEAR 3D GLASS */}
           <div
-            className="relative mx-auto w-full max-w-[530px]"
+            className="relative mx-auto hidden w-full max-w-[530px] md:block"
             style={{ perspective: "1800px" }}
           >
             <div
               className="relative"
               style={{
                 transformStyle: "preserve-3d",
-                transform: `rotateY(${mouse.x * -1.8 - 0.8}deg) rotateX(${
-                  mouse.y * 1.2 - 0.25
-                }deg)`,
+                transform: "rotateY(var(--hero-card-rotate-y, -0.8deg)) rotateX(var(--hero-card-rotate-x, -0.25deg))",
                 transition: "transform 320ms ease-out",
               }}
             >
@@ -930,7 +904,7 @@ export default function Home() {
               type="button"
               onClick={() => {
                 setShowLocationNotice(false);
-                setActiveScene(index);
+                startTransition(() => setActiveScene(index));
               }}
               className={`flex h-9 w-9 items-center justify-center rounded-full border text-[11px] font-black backdrop-blur-xl transition ${
                 activeScene === index
@@ -945,7 +919,10 @@ export default function Home() {
 
         <div className="absolute inset-x-0 bottom-5 z-30 flex justify-center">
           <div className="flex items-center gap-3 rounded-full border border-white/22 bg-white/[0.02] px-5 py-2.5 text-[11px] font-bold text-white/78 backdrop-blur-xl">
-            <span>
+            <span className="md:hidden">
+              {isArabic ? "اسحب للأعلى للوصول إلى الخدمات" : "Swipe up to reach services"}
+            </span>
+            <span className="hidden md:inline">
               {isArabic
                 ? isLastScene
                   ? "واصل للأسفل"
