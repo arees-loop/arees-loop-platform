@@ -12,23 +12,22 @@ async function authorize(){
  const session=await getCurrentSession();
  return session?.user?.status==="ACTIVE" && session.user.role==="SUPER_ADMIN" ? session : null;
 }
-/** Intentionally fail closed. Flag may only be set after independent DB isolation audit. */
+/** One existing database is intentional. Require a dedicated encryption key and the payment-config table; never enable charging here. */
 function storageReady(){
- return process.env.AREES_KSA_PAYMENT_DB_ISOLATED==="verified" &&
- !!process.env.AREES_PAYMENT_CREDENTIALS_KEY &&
+ return !!process.env.AREES_PAYMENT_CREDENTIALS_KEY &&
  process.env.VERCEL_GIT_COMMIT_REF==="feature/arees-travel-ksa-rebrand-20261126";
 }
 export async function GET(){
  const session=await authorize();if(!session)return reply({error:"FORBIDDEN"},403);
- if(!storageReady())return reply({ready:false,providers:[],message:"يلزم إثبات عزل قاعدة البيانات وإعداد مفتاح التشفير قبل حفظ المفاتيح."},503);
+ if(!storageReady())return reply({ready:false,providers:[],message:"يلزم إعداد مفتاح تشفير بيانات الدفع على الخادم قبل حفظ المفاتيح."},503);
  try{
   const records=await prisma.ksaPaymentProviderConfig.findMany({select:{provider:true,enabled:true,encryptedCredentials:true,updatedAt:true}});
   return reply({ready:true,providers:records.map(r=>({provider:r.provider,enabled:r.enabled,configuredFields:Object.keys(r.encryptedCredentials as Record<string,unknown>),updatedAt:r.updatedAt}))});
- }catch{return reply({ready:false,message:"مخزن إعدادات الدفع غير جاهز. تحقق من الترحيل على قاعدة معزولة."},503);}
+ }catch{return reply({ready:false,message:"جدول إعدادات الدفع غير جاهز في قاعدة البيانات الحالية؛ لم تُحفظ أي مفاتيح."},503);}
 }
 export async function PUT(req:NextRequest){
  const session=await authorize();if(!session)return reply({error:"FORBIDDEN"},403);
- if(!storageReady())return reply({error:"STORAGE_NOT_READY",message:"الحفظ مغلق حتى التحقق من عزل قاعدة البيانات ومفتاح التشفير."},503);
+ if(!storageReady())return reply({error:"STORAGE_NOT_READY",message:"الحفظ مغلق حتى إعداد مفتاح تشفير بيانات الدفع على الخادم."},503);
  const body=await req.json().catch(()=>null);
  if(!body||typeof body.provider!=="string"||!isPaymentProviderCode(body.provider)||!body.credentials||typeof body.credentials!=="object"||Array.isArray(body.credentials)||body.enabled!==false)return reply({error:"INVALID_INPUT",message:"حفظ بيانات الاعتماد فقط؛ تفعيل الدفع الحقيقي غير متاح."},400);
  const fields=Object.entries(body.credentials as Record<string,unknown>);
