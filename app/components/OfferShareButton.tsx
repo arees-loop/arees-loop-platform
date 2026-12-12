@@ -42,32 +42,39 @@ export default function OfferShareButton({ title, imageUrl, text, url, compact=f
     const caption = [title, text, shareUrl].filter(Boolean).join("\n");
 
     try {
-      if(compact){
-        if(navigator.share){
-          try{await navigator.share({title,url:shareUrl});return;}
-          catch(error){if(error instanceof Error&&error.name==="AbortError")return;}
-        }
-        try{await navigator.clipboard.writeText(shareUrl);setMessage("تم نسخ رابط العرض");}
-        catch{window.prompt("انسخ رابط العرض",shareUrl);}
-        return;
-      }
       const image = imageUrl ? absoluteUrl(imageUrl) : "";
       const probe = image ? new File([], "arees-offer.jpg", { type: "image/jpeg" }) : null;
       const canShareImage = Boolean(
         image && navigator.canShare?.({ files: [probe!] }),
       );
 
-      if (canShareImage) {
-        const response = await fetch(image, { cache: "no-store" });
-        if (!response.ok) throw new Error("تعذر تحميل صورة العرض.");
-        const blob = await response.blob();
-        if (!blob.type.startsWith("image/")) throw new Error("رابط العرض لا يعيد ملف صورة.");
-        const file = new File([blob], fileNameFor(image, blob.type), { type: blob.type });
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ title, text: caption, files: [file] });
-          setMessage("تم فتح مشاركة صورة العرض مع تفاصيلها ورابطها.");
-          return;
+      if (canShareImage && typeof navigator.share==="function") {
+        try {
+          const response = await fetch(image);
+          if (!response.ok) throw new Error("تعذر تحميل صورة العرض.");
+          const blob = await response.blob();
+          if (!blob.type.startsWith("image/")) throw new Error("رابط العرض لا يعيد ملف صورة.");
+          const file = new File([blob], fileNameFor(image, blob.type), { type: blob.type });
+          const payload = { title, text: caption, files: [file] };
+          if (navigator.canShare?.(payload)) {
+            await navigator.share(payload);
+            if(!compact)setMessage("تم فتح مشاركة صورة العرض مع تفاصيلها ورابطها.");
+            return;
+          }
+        } catch(error) {
+          if(!compact || (error instanceof Error && error.name==="AbortError")) throw error;
         }
+      }
+
+      if(compact){
+        if(image) setMessage("لم تُرفق الصورة.");
+        if(navigator.share){
+          try{await navigator.share({title,url:shareUrl});return;}
+          catch(error){if(error instanceof Error&&error.name==="AbortError")return;}
+        }
+        try{await navigator.clipboard.writeText(shareUrl);setMessage(image?"تم نسخ الرابط فقط.":"تم نسخ رابط العرض");}
+        catch{window.prompt("انسخ رابط العرض",shareUrl);}
+        return;
       }
 
       if (!image && "share" in navigator) {
@@ -91,6 +98,9 @@ export default function OfferShareButton({ title, imageUrl, text, url, compact=f
   if(compact)return (
     <div className="flex items-center gap-2">
       <span role="status" className="text-xs text-[#0D3B34]">{message}</span>
+      {imageUrl&&message&&message!=="تم إلغاء المشاركة."&&(
+        <a href={imageUrl} download="arees-offer" className="text-xs font-bold underline">تنزيل الصورة</a>
+      )}
       <button type="button" onClick={()=>void share()} disabled={busy}
         aria-label="مشاركة العرض" title="مشاركة العرض"
         className="grid size-10 cursor-pointer place-items-center rounded-full border border-[#B99124]/40 bg-white text-[#0D3B34] hover:bg-[#FFF4D4] focus-visible:outline-2 disabled:opacity-50">
