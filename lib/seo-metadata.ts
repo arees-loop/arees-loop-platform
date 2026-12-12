@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 const SITE_URL = "https://www.areestravel-ksa.com";
 const SITE_NAME = "شركة أريس الحلول المتكاملة المحدودة للسفر والسياحة";
 const CONTACT = " للتواصل: 0580091220.";
-const BRANDED_SHARE_SERVICES = new Set(["/", "/flights", "/ferries", "/hotels", "/visas", "/international-driving-license", "/discover", "/services", "/events", "/guides", "/guides/directory"]);
+const DYNAMIC_PAGE_IMAGE_PATHS = [/^\/services\/[^/]+$/, /^\/visas\/[^/]+$/];
 
 type PageMetadataInput = {
   title: string;
@@ -42,9 +42,11 @@ export function buildPageMetadata({
   const routePath = path.split("?")[0];
   const service = routePath.split("/").filter(Boolean)[0] || "general";
   const query = new URLSearchParams(path.split("?")[1] || "");
-  const category = query.get("type");
+  const imageQuery = new URLSearchParams(image.split("?")[1] || "");
+  const category = query.get("type") || imageQuery.get("type");
+  const useBrandedImage = !DYNAMIC_PAGE_IMAGE_PATHS.some((pattern) => pattern.test(routePath));
   const imageUrl = new URL(
-    BRANDED_SHARE_SERVICES.has(routePath)
+    useBrandedImage
       ? `/api/og/share?service=${encodeURIComponent(service)}${category ? `&type=${encodeURIComponent(category)}` : ""}`
       : image,
     SITE_URL,
@@ -67,7 +69,7 @@ export function buildPageMetadata({
       siteName: SITE_NAME,
       title: pageTitle,
       description: pageDescription,
-      images: [{ url: imageUrl, width: BRANDED_SHARE_SERVICES.has(routePath) ? 1200 : imageWidth, height: BRANDED_SHARE_SERVICES.has(routePath) ? 630 : imageHeight, type: BRANDED_SHARE_SERVICES.has(routePath) ? "image/png" : imageType, alt: pageImageAlt }],
+      images: [{ url: imageUrl, width: useBrandedImage ? 1200 : imageWidth, height: useBrandedImage ? 630 : imageHeight, type: useBrandedImage ? "image/png" : imageType, alt: pageImageAlt }],
     },
     twitter: {
       card: "summary_large_image",

@@ -6,7 +6,7 @@ export const runtime = "edge";
 const cards: Record<string, { title: string; subtitle: string; symbol: string }> = {
   government: {
     title: "سجّل كجهة حكومية",
-    subtitle: "أبرزوا وجهاتكم وفعالياتكم الرسمية، ووسّعوا وصولها للزوار عبر أريس لوب.",
+    subtitle: "أبرزوا وجهاتكم وفعالياتكم الرسمية عبر أريس للسفر والسياحة.",
     symbol: "⌖",
   },
 };

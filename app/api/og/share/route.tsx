@@ -16,6 +16,11 @@ const cards: Record<string, { title: string; description: string }> = {
   services: { title: "الخدمات السياحية", description: "خدمات سفر وسياحة من أريس" },
   events: { title: "الفعاليات والبرامج", description: "اكتشف برامج وفعاليات سياحية" },
   guides: { title: "المرشدون السياحيون", description: "تعرّف على المرشدين وخدماتهم" },
+  partner: { title: "الشراكة السياحية", description: "انضم إلى خدمات أريس للسفر والسياحة" },
+};
+
+const partnerCards: Record<string, { title: string; description: string }> = {
+  government: { title: "الشراكة للجهات الحكومية", description: "أبرزوا وجهاتكم وبرامجكم السياحية" },
 };
 
 const discoveryCards: Record<string, { title: string; description: string }> = {
@@ -30,6 +35,8 @@ export async function GET(request: Request) {
   const service = url.searchParams.get("service") || "general";
   const card = service === "discover"
     ? discoveryCards[url.searchParams.get("type") || "experiences"] || discoveryCards.experiences
+    : service === "partner"
+      ? partnerCards[url.searchParams.get("type") || ""] || cards.partner
     : cards[service] || cards.general;
   const logo = new URL("/Logo/arees-integrated-solutions-logo.png", url.origin).toString();
 
