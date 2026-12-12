@@ -61,7 +61,7 @@ export default function AdminLoginPage() {
                   AREES TRAVEL KSA · ADMIN
                 </span>
                 <Image
-                  src="/Logo/arees-shiny-monogram.png"
+                  src="/Logo/arees-header-horizontal.png"
                   alt="أريس ترافل السعودية"
                   width={180}
                   height={180}
