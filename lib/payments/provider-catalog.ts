@@ -1,8 +1,8 @@
 /** Display metadata only. This does not imply a provider is connected or enabled. */
 export const paymentProviderCatalog = {
-  tabby: { label: "تابي", required: ["publicKey", "secretKey"] },
-  tamara: { label: "تمارا", required: ["merchantKey", "publicKey"] },
-  mispay: { label: "ميس باي", required: ["appId", "appSecret", "merchantPublicKey"] },
+  tabby: { label: "تابي", required: ["merchantCode", "secretKey"] },
+  tamara: { label: "تمارا", required: ["apiToken", "notificationToken"] },
+  mispay: { label: "ميس باي", required: ["appId", "appSecret"] },
   madfu: { label: "مدفوع", required: ["apiKey", "authorization", "appCode", "username", "password", "platformTypeId"] },
   emkan: { label: "إمكان", required: ["apiKey", "apiSecret", "merchantId"] },
 } as const;
