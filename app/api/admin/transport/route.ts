@@ -370,6 +370,13 @@ export async function PUT(request:NextRequest) {
     const id=cleanText(data.id,100);
     const current=await prisma.transportOffer.findFirst({where:{id,deletedAt:null}});
     if(!current)return fail("العرض غير موجود.",404);
+    if((current.kind==="FLIGHT"||data.kind==="FLIGHT")&&data.kind!==current.kind)
+      return fail("نوع العرض لا يطابق القسم المختار.",409);
+    if(current.kind==="FLIGHT"&&data.visibilityOnly===true){
+      const updated=await prisma.transportOffer.update({where:{id,kind:"FLIGHT",deletedAt:null},data:{isVisible:Boolean(data.isVisible)}});
+      await prisma.auditLog.create({data:{userId:access.id,action:"TRANSPORT_OFFER_UPDATED",entityType:"TransportOffer",entityId:id,afterData:{isVisible:updated.isVisible}}}).catch(()=>{});
+      return NextResponse.json({success:true,data:updated});
+    }
     if(current.kind==="DRIVING_LICENSE"||data.kind==="DRIVING_LICENSE"){
       if(data.kind!==current.kind)return fail("تصنيف العرض مختلف. راجع السجل قبل التعديل.",409);
       return await saveLicense(data,access.id,current);

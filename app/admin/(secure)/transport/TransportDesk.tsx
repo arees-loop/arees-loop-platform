@@ -37,6 +37,13 @@ const blankOffer={
   isVisible:true,sortOrder:0,startsAt:"",endsAt:"",
 };
 type OfferForm=typeof blankOffer;
+function newOffer(kind:string):OfferForm {
+  return kind==="FERRY" ? {...blankOffer} : {...blankOffer,kind,origin:"",destination:"",priceUnit:""};
+}
+
+function flightRoute(origin:string|null,destination:string|null,date:string){
+  return [origin?.trim()&&destination?.trim()?origin+" ← "+destination:"",date].filter(Boolean).join(" · ");
+}
 const field="w-full rounded-xl border border-[#D4AF37]/35 bg-[#FFFEFA] px-3 py-3 text-sm outline-[#B38A25]";
 const label="flex flex-col gap-1.5 text-xs font-semibold";
 const day=(d:string|null)=>d?d.slice(0,10):"";
@@ -74,7 +81,11 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
   const [itineraryReady,setItineraryReady]=useState(false);
   const [visaAvailability,setVisaAvailability]=useState<"AVAILABLE"|"UNAVAILABLE">("AVAILABLE");
   const [form,setForm]=useState({carrierName:"",quoteAmountSar:"",quoteNotes:"",adminNotes:"",quoteValidUntil:""});
-  const [offerForm,setOfferForm]=useState<OfferForm>({...blankOffer,kind:initialOfferKind==="ALL"?"FERRY":initialOfferKind,origin:initialOfferKind==="FERRY"?blankOffer.origin:"",destination:initialOfferKind==="FERRY"?blankOffer.destination:""});
+  const sectionKind=initialOfferKind==="ALL"?(filterKind==="ALL"?"FERRY":filterKind):initialOfferKind;
+  const [offerForm,setOfferForm]=useState<OfferForm>(()=>newOffer(sectionKind));
+  const isFlight=offerForm.kind==="FLIGHT";
+  const [advanced,setAdvanced]=useState(false);
+  const routePreview=flightRoute(offerForm.origin,offerForm.destination,offerForm.travelDate);
   const isLicense=offerForm.kind==="DRIVING_LICENSE";
   const [details,setDetails]=useState(licenseDetails(null));
   const [status,setStatus]=useState("");
@@ -240,7 +251,8 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
     : "";
   const message = selected ? `عميلنا العزيز، بناءً على طلبكم رقم ${selected.reference} لخدمة ${selected.kind==="FERRY"?"البواخر":selected.kind==="VISA"?"التأشيرات":selected.kind==="DRIVING_LICENSE"?"رخصة القيادة الدولية":"الطيران"} (${selected.origin} - ${selected.destination})، أعددنا لكم عرض السعر لدى ${selected.carrierName||"الناقل المختار"} بإجمالي ${selected.quoteAmountSar===null?"قيد التحديد":selected.quoteAmountSar+" ريال سعودي"}. مرفق لكم عرض السعر بصيغة PDF. العرض ليس حجزاً نهائياً، وشروط التعديل والاسترداد وفق الناقل. ${selected.quoteNotes||""}` : "";
 
-  function startOffer(offer?:Offer) {
+  function startOffer(offer?:Offer, kind:string=sectionKind) {
+    setAdvanced(Boolean(offer?.kind==="FLIGHT"&&(offer.travelDate||offer.scheduleType!=="SINGLE"||offer.adultPriceSar!=null||offer.childPriceSar!=null||offer.infantPriceSar!=null||offer.operationNote||offer.operationStatus!=="AVAILABLE")));
     setDetails(licenseDetails(offer?.scheduleData));
     setBannerFile(null);
     setExtraBannerFiles([]);
@@ -254,7 +266,7 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
       priceUnit:offer.priceUnit||"",bannerUrl:offer.bannerUrl||"",imageUrls:offer.imageUrls?.length?offer.imageUrls:(offer.bannerUrl?[offer.bannerUrl]:[]),
       operationStatus:offer.operationStatus,operationNote:offer.operationNote||"",
       isVisible:offer.isVisible,sortOrder:offer.sortOrder,startsAt:offerDay(offer.startsAt),endsAt:offerDay(offer.endsAt),
-    }:{...blankOffer,...(initialOfferKind==="DRIVING_LICENSE"?{kind:initialOfferKind,origin:"",destination:"",priceUnit:""}:{})});
+    }:newOffer(kind));
   }
 
   async function saveOffer(event:FormEvent) {
@@ -289,7 +301,7 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
       const d=await r.json();
       if(!r.ok||!d.success){setError(d.message||"تعذر حفظ العرض.");return;}
       setStatus("تم حفظ العرض. سيظهر للزوار إذا اخترت «ظاهر» والبيانات متصلة.");
-      setOfferForm({...blankOffer,kind:initialOfferKind==="ALL"?"FERRY":initialOfferKind,origin:initialOfferKind==="FERRY"?"سواكن":"",destination:initialOfferKind==="FERRY"?"جدة":""});
+      setOfferForm(newOffer(sectionKind));
       setBannerFile(null);setExtraBannerFiles([]);setOfferEditorOpen(false);
       await load();
     }catch{setError("تعذر الاتصال بالخادم لحفظ العرض.");}
@@ -313,7 +325,7 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
     setBusy(true);setError("");setStatus("");
     try{
       const r=await fetch("/api/admin/transport",{method:"PUT",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(offer.kind==="DRIVING_LICENSE"?{id:offer.id,kind:offer.kind,isVisible:visible,visibilityOnly:true}:{...formForOffer(offer),isVisible:visible})});
+        body:JSON.stringify(offer.kind==="DRIVING_LICENSE"||offer.kind==="FLIGHT"?{id:offer.id,kind:offer.kind,isVisible:visible,visibilityOnly:true}:{...formForOffer(offer),isVisible:visible})});
       const d=await r.json();
       if(!r.ok||!d.success){setError(d.message||"تعذر تغيير حالة العرض.");return;}
       setStatus(visible?"تم تفعيل العرض (وفق فترة النشر إن وجدت).":"تم إيقاف العرض وإخفاؤه.");
@@ -353,10 +365,10 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-xs font-black tracking-widest text-[#A78332]">AREES LOOP · AREES TRAVEL</p>
           <h1 className="mt-2 text-3xl font-black">{initialOfferKind==="FLIGHT"?"إدارة حجوزات الطيران":initialOfferKind==="FERRY"?"إدارة حجوزات البواخر":initialOfferKind==="VISA"?"طلبات وعروض التأشيرات":initialOfferKind==="DRIVING_LICENSE"?"طلبات رخصة القيادة الدولية":"حجوزات الطيران والبواخر"}</h1>
-          <p className="mt-2 text-sm leading-8 text-[#0D3B34]/70"> {initialOfferKind==="DRIVING_LICENSE"?"إدارة طلبات وعروض الرخص الدولية":"استقبال الطلبات، إعداد عروض الأسعار، متابعة التواصل، وإدارة إعلانات الأسعار وجداول البواخر."}</p>
+          <p className="mt-2 text-sm leading-8 text-[#0D3B34]/70"> {initialOfferKind==="FLIGHT"?"إدارة طلبات الطيران والعروض والوجهات":initialOfferKind==="DRIVING_LICENSE"?"إدارة طلبات وعروض الرخص الدولية":"استقبال الطلبات، إعداد عروض الأسعار، متابعة التواصل، وإدارة إعلانات الأسعار وجداول البواخر."}</p>
         </div>
         <div className="flex gap-2">
-          {initialOfferKind==="DRIVING_LICENSE"?<Link href="/international-driving-license">معاينة الرخصة الدولية</Link>:<>
+          {initialOfferKind==="FLIGHT"?<Link href="/flights">معاينة الطيران</Link>:initialOfferKind==="DRIVING_LICENSE"?<Link href="/international-driving-license">معاينة الرخصة الدولية</Link>:<>
           <Link href="/flights" className="rounded-full border border-[#D4AF37] bg-white px-4 py-2.5 text-sm font-bold">معاينة الطيران</Link>
           <Link href="/ferries" className="rounded-full border border-[#D4AF37] bg-white px-4 py-2.5 text-sm font-bold">معاينة البواخر</Link>{initialOfferKind==="VISA"&&<Link href="/visas" className="rounded-full border border-[#D4AF37] bg-white px-4 py-2.5 text-sm font-bold">معاينة التأشيرات</Link>}</>}
         </div>
@@ -365,9 +377,9 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
         <button onClick={()=>setTab("requests")} className={`rounded-full px-6 py-3 text-sm font-bold ${tab==="requests"?"bg-[#0D3B34] text-white":"border border-[#D4AF37]/40 bg-white"}`}>طلبات العملاء ({filteredRequests.length})</button>
         <button onClick={()=>setTab("offers")} className={`rounded-full px-6 py-3 text-sm font-bold ${tab==="offers"?"bg-[#0D3B34] text-white":"border border-[#D4AF37]/40 bg-white"}`}>{initialOfferKind==="DRIVING_LICENSE"?"عروض الرخص الدولية":"الأسعار والعروض والجداول"} ({offers.filter(x=>initialOfferKind==="ALL"||x.kind===initialOfferKind).length})</button>
         {tab==="offers"&&initialOfferKind==="ALL"&&<div className="flex flex-wrap gap-2">
-          <button type="button" onClick={()=>{setFilterKind("FLIGHT");startOffer();setOfferForm(f=>({...f,kind:"FLIGHT",origin:"",destination:""}));}} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="FLIGHT"?"bg-[#D4AF37]":"bg-white"}`}>✈ عروض الطيران</button>
-          <button type="button" onClick={()=>{setFilterKind("FERRY");startOffer();}} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="FERRY"?"bg-[#D4AF37]":"bg-white"}`}>⚓ عروض البواخر</button>
-          <button type="button" onClick={()=>{setFilterKind("VISA");startOffer();setOfferForm(f=>({...f,kind:"VISA",origin:"",destination:""}));}} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="VISA"?"bg-[#D4AF37]":"bg-white"}`}>🛂 عروض التأشيرات</button><button type="button" onClick={()=>setFilterKind("ALL")} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="ALL"?"bg-[#D4AF37]":"bg-white"}`}>جميع العروض</button>
+          <button type="button" onClick={()=>{setFilterKind("FLIGHT");startOffer(undefined,"FLIGHT");}} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="FLIGHT"?"bg-[#D4AF37]":"bg-white"}`}>✈ عروض الطيران</button>
+          <button type="button" onClick={()=>{setFilterKind("FERRY");startOffer(undefined,"FERRY");}} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="FERRY"?"bg-[#D4AF37]":"bg-white"}`}>⚓ عروض البواخر</button>
+          <button type="button" onClick={()=>{setFilterKind("VISA");startOffer(undefined,"VISA");}} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="VISA"?"bg-[#D4AF37]":"bg-white"}`}>🛂 عروض التأشيرات</button><button type="button" onClick={()=>setFilterKind("ALL")} className={`rounded-full border px-5 py-3 text-sm font-bold ${filterKind==="ALL"?"bg-[#D4AF37]":"bg-white"}`}>جميع العروض</button>
         </div>}
         <button onClick={()=>void load()} disabled={busy||loading} className="rounded-full border border-[#D4AF37]/40 px-5 py-3 text-sm font-bold disabled:opacity-40">تحديث</button>
       </div>
@@ -549,31 +561,32 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
       {tab==="offers"&&(
         <div className={`mt-7 grid items-start gap-6 ${offerEditorOpen?"xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]":""}`}>
           {offerEditorOpen&&<section className="rounded-[25px] border border-[#D4AF37]/35 bg-white p-6">
-            <h2 className="text-xl font-black">{isLicense?(offerForm.id?"تعديل عرض الرخصة الدولية":"إضافة عرض الرخصة الدولية"):offerForm.id?"تعديل عرض أو جدول":"إضافة عرض أو جدول جديد"}</h2>
+            <h2 className="text-xl font-black">{isFlight?(offerForm.id?"تعديل عرض طيران":"إضافة عرض طيران"):isLicense?(offerForm.id?"تعديل عرض الرخصة الدولية":"إضافة عرض الرخصة الدولية"):offerForm.id?"تعديل عرض أو جدول":"إضافة عرض أو جدول جديد"}</h2>
             {!showSuper&&<p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800">تعديل العروض والأسعار والصور متاح للسوبر أدمن فقط.</p>}
-              {!isLicense&&<>
+              {!isFlight&&!isLicense&&<>
             <p className="mt-2 text-xs leading-7">الأسعار تظهر في البطاقات الجانبية، وليس داخل نموذج طلب العميل. في البواخر أضف حالة التشغيل والملاحظات عند توقف أي باخرة.</p>
               </>}
+            {isFlight&&<p className="mt-2 text-sm leading-7">لعرض يشمل كل الوجهات، اترك «من» و«إلى» فارغين واكتب التفاصيل في الوصف. اترك السعر فارغاً لإخفائه.</p>}
             <form onSubmit={saveOffer} className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {!isLicense&&<>
-              <label className={label}>الخدمة<select className={field} disabled={initialOfferKind!=="ALL"} value={offerForm.kind} onChange={e=>setOfferForm(f=>({...f,kind:e.target.value}))}><option value="FERRY">بواخر</option><option value="FLIGHT">طيران</option><option value="VISA">تأشيرات</option></select></label>
-              <label className={label}>الناقل / الباخرة
+              {isFlight?<p className={label}>الخدمة · طيران</p>:<label className={label}>الخدمة<select className={field} disabled={!!offerForm.id||initialOfferKind!=="ALL"} value={offerForm.kind} onChange={e=>startOffer(undefined,e.target.value)}><option value="FERRY">بواخر</option><option value="FLIGHT">طيران</option><option value="VISA">تأشيرات</option></select></label>}
+              <label className={label}>{isFlight?"شركة الطيران (اختياري)":"الناقل / الباخرة"}
                 {offerForm.kind==="FLIGHT" ? <AirlineLookup ariaLabel="شركة الطيران في الإعلان" value={offerForm.carrierName} onChange={v=>setOfferForm(f=>({...f,carrierName:v}))} /> : offerForm.kind==="VISA" ? <input className={field} value={offerForm.carrierName} onChange={e=>setOfferForm(f=>({...f,carrierName:e.target.value}))} placeholder="جهة أو نوع الخدمة"/> :
                   <><input className={field} list="offer-operators" value={offerForm.carrierName} onChange={e=>setOfferForm(f=>({...f,carrierName:e.target.value}))} placeholder="اختر الباخرة"/><datalist id="offer-operators">{ferryOperators.map(v=><option key={v} value={v}/>)}</datalist></>}
               </label>
               </>}
-              <label className={label+" sm:col-span-2 xl:col-span-2"}>{isLicense?"اسم العرض":"اسم العرض / الجدول"}<input required maxLength={160} className={field} value={offerForm.title} onChange={e=>setOfferForm(f=>({...f,title:e.target.value}))}/></label>
+              <label className={label+" sm:col-span-2 xl:col-span-2"}>{isLicense||isFlight?"اسم العرض":"اسم العرض / الجدول"}<input required maxLength={160} className={field} value={offerForm.title} onChange={e=>setOfferForm(f=>({...f,title:e.target.value}))}/></label>
               {isLicense&&<>
                 <label className={label}>مدة صلاحية الرخصة<input className={field} maxLength={100} value={details.validity} onChange={e=>setDetails({...details,validity:e.target.value})}/></label>
                 <label className={label}>نطاق التوصيل<input className={field} maxLength={180} value={details.deliveryScope} onChange={e=>setDetails({...details,deliveryScope:e.target.value})}/></label>
               </>}
               {!isLicense&&<>
               <label className={label}>{offerForm.kind==="VISA"?"بلد الإقامة أو الجنسية":"من"}
-                {offerForm.kind==="FLIGHT" ? <AirportLookup ariaLabel="مطار أو مدينة المغادرة" value={offerForm.origin} onChange={v=>setOfferForm(f=>({...f,origin:v}))}/> : offerForm.kind==="VISA" ? <input className={field} value={offerForm.origin} onChange={e=>setOfferForm(f=>({...f,origin:e.target.value}))} placeholder="بلد الإقامة أو الجنسية"/> :
+                {offerForm.kind==="FLIGHT" ? <AirportLookup placeholder="مدينة أو مطار (اختياري)" ariaLabel="مطار أو مدينة المغادرة" value={offerForm.origin} onChange={v=>setOfferForm(f=>({...f,origin:v}))}/> : offerForm.kind==="VISA" ? <input className={field} value={offerForm.origin} onChange={e=>setOfferForm(f=>({...f,origin:e.target.value}))} placeholder="بلد الإقامة أو الجنسية"/> :
                   <select className={field} value={offerForm.origin} onChange={e=>setOfferForm(f=>({...f,origin:e.target.value,destination:e.target.value==="جدة"?"سواكن":"جدة"}))}><option value="سواكن">سواكن</option><option value="جدة">جدة</option></select>}
               </label>
               <label className={label}>{offerForm.kind==="VISA"?"الدولة":"إلى"}
-                {offerForm.kind==="FLIGHT" ? <AirportLookup ariaLabel="مطار أو مدينة الوصول" value={offerForm.destination} onChange={v=>setOfferForm(f=>({...f,destination:v}))}/> : offerForm.kind==="VISA" ? <input className={field} value={offerForm.destination} onChange={e=>setOfferForm(f=>({...f,destination:e.target.value}))} placeholder="الدولة أو الوجهة"/> :
+                {offerForm.kind==="FLIGHT" ? <AirportLookup placeholder="مدينة أو مطار (اختياري)" ariaLabel="مطار أو مدينة الوصول" value={offerForm.destination} onChange={v=>setOfferForm(f=>({...f,destination:v}))}/> : offerForm.kind==="VISA" ? <input className={field} value={offerForm.destination} onChange={e=>setOfferForm(f=>({...f,destination:e.target.value}))} placeholder="الدولة أو الوجهة"/> :
                   <select className={field} value={offerForm.destination} onChange={e=>setOfferForm(f=>({...f,destination:e.target.value,origin:e.target.value==="جدة"?"سواكن":"جدة"}))}><option value="جدة">جدة</option><option value="سواكن">سواكن</option></select>}
               </label>
               </>}
@@ -584,17 +597,18 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
                 <input className={field} type="date" min={offerForm.startsAt||undefined} value={offerForm.endsAt} onChange={e=>setOfferForm(f=>({...f,endsAt:e.target.value}))}/>
               </label>
               <p className="sm:col-span-2 xl:col-span-2 xl:col-start-3 rounded-lg bg-[#F7F2E6] px-4 py-3 text-xs leading-6">تاريخ نهاية العرض شامل طوال اليوم المحدد. عند انتهاء المدة يختفي تلقائياً من صفحة العميل، ويظل محفوظاً في الإدارة.</p>
-              {!isLicense&&<>
+              {isFlight&&<button type="button" className="self-end rounded-xl border border-[#D4AF37] p-3 text-sm font-bold" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>{advanced?"إخفاء":"إظهار"} مواعيد الرحلات وأسعار الفئات (اختياري)</button>}
+              {!isLicense&&(!isFlight||advanced)&&<>
               <label className={label}>نمط مواعيد السفر<select className={field} value={offerForm.scheduleType} onChange={e=>setOfferForm(f=>({...f,scheduleType:e.target.value}))}><option value="SINGLE">تاريخ واحد</option><option value="MULTIPLE">تواريخ متعددة</option><option value="RANGE">فترة من إلى</option><option value="WEEKLY">أيام أسبوعية</option><option value="MONTHLY">أيام من كل شهر</option></select></label>
-              {offerForm.scheduleType==="SINGLE"&&<label className={label}>موعد السفر/الإبحار<input className={field} type="date" value={offerForm.travelDate} onChange={e=>setOfferForm(f=>({...f,travelDate:e.target.value}))}/></label>}
+              {offerForm.scheduleType==="SINGLE"&&<label className={label}>{isFlight?"تاريخ الرحلة":"موعد السفر/الإبحار"}<input className={field} type="date" value={offerForm.travelDate} onChange={e=>setOfferForm(f=>({...f,travelDate:e.target.value}))}/></label>}
               {offerForm.scheduleType==="MULTIPLE"&&<label className={label}>التواريخ المتعددة (كل تاريخ في سطر أو مفصول بفاصلة)<textarea className={field} rows={2} placeholder="2026-11-05، 2026-11-15" value={offerForm.scheduleDates} onChange={e=>setOfferForm(f=>({...f,scheduleDates:e.target.value}))}/></label>}
               {offerForm.scheduleType==="RANGE"&&<><label className={label}>بداية الفترة<input className={field} type="date" value={offerForm.rangeFrom} onChange={e=>setOfferForm(f=>({...f,rangeFrom:e.target.value}))}/></label><label className={label}>نهاية الفترة<input className={field} type="date" value={offerForm.rangeTo} onChange={e=>setOfferForm(f=>({...f,rangeTo:e.target.value}))}/></label></>}
               {offerForm.scheduleType==="WEEKLY"&&<label className={label}>أيام الأسبوع (0 الأحد إلى 6 السبت)<input className={field} placeholder="مثال: 0، 3، 6" value={offerForm.weekdaysText} onChange={e=>setOfferForm(f=>({...f,weekdaysText:e.target.value}))}/></label>}
               {offerForm.scheduleType==="MONTHLY"&&<label className={label}>أيام الشهر (1 إلى 31)<input className={field} placeholder="مثال: 5، 15، 25" value={offerForm.monthDaysText} onChange={e=>setOfferForm(f=>({...f,monthDaysText:e.target.value}))}/></label>}
               {(offerForm.scheduleType==="WEEKLY"||offerForm.scheduleType==="MONTHLY")&&<label className={label}>آخر موعد للتكرار (اختياري)<input className={field} type="date" value={offerForm.scheduleUntil} onChange={e=>setOfferForm(f=>({...f,scheduleUntil:e.target.value}))}/></label>}
               </>}
-              <label className={label}>السعر المعلن (ريال)<input className={field} type="number" required={isLicense} min={isLicense?0.01:0} step=".01" value={offerForm.amountSar} onChange={e=>setOfferForm(f=>({...f,amountSar:e.target.value}))}/></label>
-              {!isLicense&&<>
+              <label className={label}>السعر المعلن (ريال){isFlight?" (اختياري)":""}<input className={field} type="number" required={isLicense} min={isLicense?0.01:0} step=".01" value={offerForm.amountSar} onChange={e=>setOfferForm(f=>({...f,amountSar:e.target.value}))}/></label>
+              {!isLicense&&(!isFlight||advanced)&&<>
               <label className={label}>سعر البالغ (ريال)<input className={field} type="number" min="0" step=".01" value={offerForm.adultPriceSar} onChange={e=>setOfferForm(f=>({...f,adultPriceSar:e.target.value}))}/></label>
               <label className={label}>سعر الطفل (ريال)<input className={field} type="number" min="0" step=".01" value={offerForm.childPriceSar} onChange={e=>setOfferForm(f=>({...f,childPriceSar:e.target.value}))}/></label>
               <label className={label}>سعر الرضيع (ريال)<input className={field} type="number" min="0" step=".01" value={offerForm.infantPriceSar} onChange={e=>setOfferForm(f=>({...f,infantPriceSar:e.target.value}))}/></label>
@@ -602,8 +616,8 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
               <label className={label}>حالة التشغيل<select className={field} value={offerForm.operationStatus} onChange={e=>setOfferForm(f=>({...f,operationStatus:e.target.value}))}><option value="AVAILABLE">تعمل / متاحة</option><option value="SUSPENDED">متوقفة حالياً</option><option value="UNKNOWN">غير مؤكد</option></select></label>
               </>}
               <label className={label+" sm:col-span-2 xl:col-span-2 xl:col-start-3"}>وصف العرض<textarea className={field} rows={3} value={offerForm.description} onChange={e=>setOfferForm(f=>({...f,description:e.target.value}))}/></label>
-              {!isLicense&&<>
-              <label className={label+" sm:col-span-2 xl:col-span-2 xl:col-start-3"}>ملاحظات التشغيل التي تظهر للعميل<textarea className={field} rows={2} value={offerForm.operationNote} onChange={e=>setOfferForm(f=>({...f,operationNote:e.target.value}))} placeholder="مثلاً: الباخرة متوقفة حالياً حتى إشعار آخر"/></label>
+              {!isLicense&&(!isFlight||advanced)&&<>
+              <label className={label+" sm:col-span-2 xl:col-span-2 xl:col-start-3"}>ملاحظات التشغيل التي تظهر للعميل<textarea className={field} rows={2} value={offerForm.operationNote} onChange={e=>setOfferForm(f=>({...f,operationNote:e.target.value}))} placeholder={isFlight?"ملاحظة تخص الرحلة":"مثلاً: الباخرة متوقفة حالياً حتى إشعار آخر"}/></label>
               </>}
               <div className="sm:col-span-2 xl:col-span-2 xl:col-start-3 rounded-[20px] border border-[#D4AF37]/35 bg-[#F8F5EC] p-4">
                 <label className={label}>صور الإعلان أو تصميم العرض (PNG / JPG / WEBP — حتى 10 صور)
@@ -625,12 +639,12 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
                   <img alt={offerForm.title||"صورة العرض"} src={bannerPreview||offerForm.bannerUrl} className="h-40 w-full bg-[#F8F5EC] object-contain"/>}
                 <div className="p-5">
               {!isLicense&&<>
-                  <p className="text-xs font-bold text-[#A77B23]">{offerForm.carrierName||"الناقل / الباخرة"}</p>
+                  {isFlight?(offerForm.carrierName&&<p>{offerForm.carrierName}</p>):<p className="text-xs font-bold text-[#A77B23]">{offerForm.carrierName||"الناقل / الباخرة"}</p>}
               </>}
                   <h3 className="mt-2 text-xl font-black">{offerForm.title||"عنوان العرض"}</h3>
                   {isLicense&&<p>{[details.validity,details.deliveryScope].filter(Boolean).join(" · ")}</p>}
               {!isLicense&&<>
-                  <p className="mt-2 text-sm">{offerForm.origin||"من"} ← {offerForm.destination||"إلى"} · {offerForm.travelDate||"موعد يحدد لاحقاً"}</p>
+                  {isFlight?(routePreview&&<p className="mt-2 text-sm">{routePreview}</p>):<p className="mt-2 text-sm">{offerForm.origin||"من"} ← {offerForm.destination||"إلى"} · {offerForm.travelDate||"موعد يحدد لاحقاً"}</p>}
                   {(offerForm.adultPriceSar!==""||offerForm.childPriceSar!==""||offerForm.infantPriceSar!=="")&&<div className="mt-3 flex flex-wrap gap-2 text-xs font-black text-[#9A7620]">{offerForm.adultPriceSar!==""&&<span className="rounded-full bg-[#FBF8EF] px-3 py-1">بالغ {Number(offerForm.adultPriceSar).toLocaleString("ar-SA")} ر.س</span>}{offerForm.childPriceSar!==""&&<span className="rounded-full bg-[#FBF8EF] px-3 py-1">طفل {Number(offerForm.childPriceSar).toLocaleString("ar-SA")} ر.س</span>}{offerForm.infantPriceSar!==""&&<span className="rounded-full bg-[#FBF8EF] px-3 py-1">رضيع {Number(offerForm.infantPriceSar).toLocaleString("ar-SA")} ر.س</span>}</div>}
               </>}
                   {offerForm.amountSar!==""&&<p className="mt-2 text-sm font-bold">{Number(offerForm.amountSar).toLocaleString("ar-SA")} ر.س {!isLicense&&offerForm.priceUnit}</p>}
@@ -641,13 +655,13 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
                   <p className="mt-3 text-xs text-[#0D3B34]/60">حسب التوفر والتأكيد — العرض ليس تذكرة مؤكدة.</p>
                 </div>
               </div>
-              {!isLicense&&<>
+              {!isLicense&&(!isFlight||advanced)&&<>
               <label className={label}>ترتيب العرض<input className={field} type="number" min={0} max={9999} value={offerForm.sortOrder} onChange={e=>setOfferForm(f=>({...f,sortOrder:Number(e.target.value)}))}/></label>
               </>}
               <label className="flex items-center gap-3 rounded-xl border border-[#D4AF37]/30 p-3 text-sm font-bold"><input type="checkbox" checked={offerForm.isVisible} onChange={e=>setOfferForm(f=>({...f,isVisible:e.target.checked}))}/> ظاهر للزوار</label>
               <div className="flex flex-wrap gap-3 sm:col-span-2 xl:col-span-2 xl:col-start-3">
                 <button disabled={busy||!showSuper||Boolean(bannerFile&&(bannerDimensions?.width!==IMAGE_REQUIREMENTS.offer.width||bannerDimensions?.height!==IMAGE_REQUIREMENTS.offer.height))} className="rounded-xl bg-[#0D3B34] px-6 py-3 font-bold text-white disabled:opacity-40">حفظ العرض</button>
-                <button type="button" onClick={()=>{if(initialOfferKind==="DRIVING_LICENSE"){startOffer();return;}setBannerFile(null);setExtraBannerFiles([]);setOfferForm({...blankOffer,kind:initialOfferKind==="ALL"?"FERRY":initialOfferKind,origin:initialOfferKind==="FERRY"?"سواكن":"",destination:initialOfferKind==="FERRY"?"جدة":""});}} className="rounded-xl border border-[#D4AF37] px-5 py-3 text-sm font-bold">عرض جديد</button>
+                <button type="button" onClick={()=>startOffer(undefined,initialOfferKind==="ALL"?offerForm.kind:sectionKind)} className="rounded-xl border border-[#D4AF37] px-5 py-3 text-sm font-bold">عرض جديد</button>
               </div>
             </form>
           </section>}
@@ -675,10 +689,11 @@ export default function TransportAdminPage({initialOfferKind="ALL"}:{initialOffe
                   <img src={offer.bannerUrl} alt={offer.title} className="h-full w-full object-contain" />
                 </div>}
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="text-xs font-semibold text-[#947426]">{offer.kind==="DRIVING_LICENSE"?"رخصة قيادة دولية":<>{offer.kind==="FERRY"?"بواخر":offer.kind==="VISA"?"تأشيرات":"طيران"} · {offer.carrierName}</>}</p>
+                  <div><p className="text-xs font-semibold text-[#947426]">{offer.kind==="DRIVING_LICENSE"?"رخصة قيادة دولية":<>{offer.kind==="FERRY"?"بواخر":offer.kind==="VISA"?"تأشيرات":"طيران"}{offer.carrierName&&" · "+offer.carrierName}</>}</p>
                     <h3 className="mt-1 text-lg font-black">{offer.title}</h3>
                     {offer.kind==="DRIVING_LICENSE"?<p>{Object.values(licenseDetails(offer.scheduleData)).filter(Boolean).join(" · ")}</p>:<>
-                    <p className="mt-2 text-sm">{offer.origin} ← {offer.destination} · {day(offer.travelDate)}</p>
+                    {offer.kind==="FLIGHT"&&offer.description&&<p className="mt-2 whitespace-pre-line text-sm">{offer.description}</p>}
+                    {offer.kind==="FLIGHT"?(flightRoute(offer.origin,offer.destination,day(offer.travelDate))&&<p>{flightRoute(offer.origin,offer.destination,day(offer.travelDate))}</p>):<p className="mt-2 text-sm">{offer.origin} ← {offer.destination} · {day(offer.travelDate)}</p>}
                     {(offer.adultPriceSar!==null||offer.childPriceSar!==null||offer.infantPriceSar!==null)&&<p className="mt-1 text-xs font-black text-[#9A7020]">{offer.adultPriceSar!==null&&`بالغ ${offer.adultPriceSar.toLocaleString("ar-SA")} ر.س `}{offer.childPriceSar!==null&&`طفل ${offer.childPriceSar.toLocaleString("ar-SA")} ر.س `}{offer.infantPriceSar!==null&&`رضيع ${offer.infantPriceSar.toLocaleString("ar-SA")} ر.س`}</p>}</>}
                     {offer.amountSar!==null&&<p className="mt-1 font-bold text-xs text-[#0D3B34]/70">السعر العام: {offer.amountSar.toLocaleString("ar-SA")} ر.س {offer.kind!=="DRIVING_LICENSE"&&offer.priceUnit}</p>}
                     <p className="mt-2 text-xs">{offerState(offer)==="ACTIVE"?"ظاهر الآن":offerState(offer)==="PAUSED"?"موقوف":offerState(offer)==="UPCOMING"?"مجدول": "منتهي تلقائياً"} · {offer.operationStatus==="SUSPENDED"?"متوقف":offer.operationStatus==="UNKNOWN"?"قيد التأكيد":"متاح"}</p>
