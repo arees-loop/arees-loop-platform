@@ -1,0 +1,9 @@
+.browserOnly {
+  display: none;
+}
+
+@media (display-mode: browser) {
+  .browserOnly {
+    display: block;
+  }
+}
