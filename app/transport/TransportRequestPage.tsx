@@ -236,7 +236,7 @@ export default function TransportRequestPage({kind}:{kind:Kind}) {
                     <p className="mb-2 text-sm font-bold">الجوال الأساسي * <span className="font-normal text-red-700">يجب أن يكون فعالاً وقابلاً للتواصل</span></p>
                     <div className="grid gap-2 sm:grid-cols-[180px_1fr]">
                       <select aria-label="مفتاح الدولة" className={field} value={countryCode} onChange={e=>setCountryCode(e.target.value)}>{codes.map(([v,t])=><option value={v} key={v}>{t}</option>)}</select>
-                      <input aria-label="رقم الجوال" className={field} required inputMode="tel" autoComplete="tel-national" value={phone} maxLength={18} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال بدون مفتاح الدولة"/>
+                      <input aria-label="رقم الجوال" className={field} required inputMode="tel" autoComplete="tel-national" value={phone} maxLength={18} onChange={e=>setPhone(e.target.value)} dir={ferry?"ltr":undefined} style={ferry?{textAlign:"left"}:undefined} placeholder={ferry?(countryCode==="966"?"مثال: \u206659*******\u2069":countryCode==="249"?"مثال: \u206691*******\u2069":"رقم الجوال"):"رقم الجوال بدون مفتاح الدولة"}/>
                     </div>
                     {countryCode==="other"&&<input required inputMode="numeric" aria-label="مفتاح دولة آخر" className={field+" mt-2"} placeholder="مفتاح الدولة بالأرقام" value={customCountryCode} onChange={e=>setCustomCountryCode(e.target.value)}/>}
                   </div>
