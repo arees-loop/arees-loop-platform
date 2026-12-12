@@ -22,7 +22,7 @@ test("date and amount bounds are inclusive", () => {
   const restriction = rule({startDate:"2026-12-12",endDate:"2026-12-12",minTotalSar:500,maxTotalSar:500});
   assert.equal(evaluatePaymentMethod("tabby", ctx, ready, [restriction]).visible, false);
   assert.equal(evaluatePaymentMethod("tabby", {...ctx,date:"2026-12-13"}, ready, [restriction]).visible, true);
-  assert.equal(evaluatePaymentMethod("tabby", {...ctx,date:undefined}, ready, [restriction]).visible, true);
+  assert.equal(evaluatePaymentMethod("tabby", {...ctx,date:undefined}, ready, [restriction]).reason, "missing_or_invalid_date");
 });
 test("invalid totals and malformed rules fail closed", () => {
   assert.equal(evaluatePaymentMethod("tabby", {...ctx,totalSar:NaN}, ready, []).visible, false);
