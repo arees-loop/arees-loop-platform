@@ -7,6 +7,7 @@ import ExperiencePhoto from "./components/ExperiencePhoto";
 import GuidesHeroCards from "./guides/GuidesHeroCards";
 import SaveExperienceButton from "./components/SaveExperienceButton";
 import ServiceLoyaltyBanner from "@/app/components/ServiceLoyaltyBanner";
+import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
 import PartnerIcon from "./components/PartnerIcon";
 import Script from "next/script";
 import { startTransition, useEffect, useRef, useState, type MouseEvent } from "react";
@@ -1694,6 +1695,9 @@ export default function Home() {
               <span key={method.src} className="flex h-7 w-12 items-center justify-center rounded-md border border-[#0D3B34]/10 bg-white px-1">
                 <Image src={method.src} alt={method.alt} width={44} height={24} className="h-5 w-full object-contain" />
               </span>
+            ))}
+            {["madfu", "mispay"].map((providerId) => (
+              <PaymentProviderLogo key={providerId} providerId={providerId} decorative />
             ))}
             <span className="text-[9px] text-[#0D3B34]/50">غير مفعّلة حالياً — تظهر الخيارات المؤكدة عند الدفع</span>
           </div>

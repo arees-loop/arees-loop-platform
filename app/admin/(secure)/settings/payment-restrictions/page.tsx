@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
 import { evaluatePaymentMethod, type PaymentMethodId, type PaymentRule } from "@/lib/payment-method-policy";
 const installmentMethods: PaymentMethodId[] = ["tabby","tamara","madafooat","mispay","emkan"];
-const names: Record<PaymentMethodId,string> = { mada:"مدى",visa:"Visa",mastercard:"Mastercard",apple_pay:"Apple Pay",stc_pay:"STC Pay",bank_transfer:"التحويل البنكي",neoleap:"نيو ليب",tabby:"تابي",tamara:"تمارا",madafooat:"مدفوع",mispay:"MisPay",emkan:"إمكان" };
+const names: Record<PaymentMethodId,string> = { mada:"مدى",visa:"Visa",mastercard:"Mastercard",apple_pay:"Apple Pay",stc_pay:"STC Pay",bank_transfer:"التحويل البنكي",neoleap:"نيو ليب",tabby:"تابي",tamara:"تمارا",madafooat:"MADFU – مدفوع",mispay:"MIS Pay – ميس باي",emkan:"إمكان" };
 export default function PaymentRestrictionsPage(){
  const [method,setMethod]=useState<PaymentMethodId|"all_installments">("tabby");
  const selectedMethods: PaymentMethodId[] = method === "all_installments" ? installmentMethods : [method];
@@ -22,7 +23,7 @@ export default function PaymentRestrictionsPage(){
  <label className="text-sm">إخفاء الوسيلة إذا تجاوز الإجمالي (ريال)<input type="number" min="0" className="mt-2 w-full rounded-lg border p-3" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label>
  <label className="text-sm">قيمة الحجز في المعاينة (ريال)<input type="number" min="0" className="mt-2 w-full rounded-lg border p-3" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
  <button type="button" className="rounded-xl bg-[#173C35] px-5 py-3 text-sm font-bold text-white" onClick={()=>{const limit=Number(threshold);if(!Number.isFinite(limit)||limit<0)return;setRules(previous=>[...previous,...selectedMethods.map((id,index)=>({id:String(Date.now())+"-"+String(previous.length+index),method:id,action:"hide" as const,enabled:true,serviceCodes:[service],minTotalSar:limit+0.01}))]);}}>إضافة قيد للمعاينة</button>
- <p className="self-center text-sm">النتيجة الافتراضية: <strong>{results.map(result=>`${names[result.id]}: ${result.visible?"ظاهرة":"مخفية"}`).join(" | ")}</strong></p>
+ <div className="self-center text-sm"><p>النتيجة الافتراضية: <strong>{results.map(result=>`${names[result.id]}: ${result.visible?"ظاهرة":"مخفية"}`).join(" | ")}</strong></p><div className="mt-3 flex flex-wrap gap-3">{results.filter(result=>result.visible).map(result=><div key={result.id} className="flex items-center gap-2 rounded-xl border bg-white p-2"><PaymentProviderLogo providerId={result.id} className="h-10 w-32"/><span className="sr-only">{names[result.id]}</span></div>)}</div></div>
  </div>
  <div className="mt-5 space-y-2">{rules.map(rule=><div key={rule.id} className="flex items-center justify-between rounded-xl border bg-white p-4 text-sm"><span>إخفاء {names[rule.method]} للخدمة {rule.serviceCodes?.join(",")} عند تجاوز {((rule.minTotalSar??0)-0.01).toFixed(2)} ريال</span><button type="button" className="text-red-700" onClick={()=>setRules(previous=>previous.filter(x=>x.id!==rule.id))}>حذف</button></div>)}</div>
  </main>;

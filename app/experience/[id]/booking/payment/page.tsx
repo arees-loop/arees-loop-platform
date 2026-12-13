@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
 import { useParams, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -278,6 +279,10 @@ export default function PaymentPage() {
                   title="بطاقة بنكية"
                   description="Visa أو Mastercard من خلال صفحة مزود الدفع."
                 />
+              </div>
+              <div className="mt-5 rounded-xl border border-[#D4AF37]/20 bg-[#FFFCF5] p-3">
+                <p className="text-[10px] font-bold text-[#0D3B34]/70">شعارات MADFU وMIS Pay للتعريف فقط — التقسيط غير متاح في هذا الاختبار</p>
+                <div className="mt-2 flex flex-wrap gap-2"><PaymentProviderLogo providerId="madfu"/><PaymentProviderLogo providerId="mispay"/></div>
               </div>
             </section>
 

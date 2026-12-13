@@ -2,8 +2,8 @@
 export const paymentProviderCatalog = {
   tabby: { label: "تابي", required: ["merchantCode", "secretKey"] },
   tamara: { label: "تمارا", required: ["apiToken", "notificationToken"] },
-  mispay: { label: "ميس باي", required: ["appId", "appSecret"] },
-  madfu: { label: "مدفوع", required: ["apiKey", "authorization", "appCode", "username", "password", "platformTypeId"] },
+  mispay: { label: "MIS Pay – ميس باي", required: ["appId", "appSecret"] },
+  madfu: { label: "MADFU – مدفوع", required: ["apiKey", "authorization", "appCode", "username", "password", "platformTypeId"] },
   emkan: { label: "إمكان", required: ["apiKey", "apiSecret", "merchantId"] },
 } as const;
 export type PaymentProviderCode = keyof typeof paymentProviderCatalog;

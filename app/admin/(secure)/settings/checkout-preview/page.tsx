@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
 const options = [
  {id:"mada",label:"مدى",kind:"بطاقات"},
  {id:"visa",label:"Visa",kind:"بطاقات"},
@@ -9,8 +10,8 @@ const options = [
  {id:"bank",label:"التحويل البنكي",kind:"تحويل"},
  {id:"tabby",label:"تابي",kind:"تقسيط"},
  {id:"tamara",label:"تمارا",kind:"تقسيط"},
- {id:"madafooat",label:"مدفوع",kind:"تقسيط"},
- {id:"mispay",label:"MisPay",kind:"تقسيط"},
+ {id:"madafooat",label:"MADFU – مدفوع",kind:"تقسيط"},
+ {id:"mispay",label:"MIS Pay – ميس باي",kind:"تقسيط"},
  {id:"emkan",label:"إمكان",kind:"تمويل"}
 ];
 export default function CheckoutPreviewPage(){
@@ -34,7 +35,7 @@ export default function CheckoutPreviewPage(){
  <section className="mt-5 rounded-2xl border border-[#D4AF37]/30 bg-white p-6 shadow-sm">
  <h2 className="text-xl font-bold">اختر طريقة الدفع</h2>
  <p className="mt-2 text-sm text-gray-600">تخطيط تجريبي للوسائل. عند التكامل الحقيقي ستظهر الوسائل المفعّلة والمتاحة فقط وفق القيود.</p>
- <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">{options.map(option=><button type="button" key={option.id} onClick={()=>setSelected(option.id)} aria-pressed={selected===option.id} className={`rounded-xl border p-4 text-right transition ${selected===option.id?"border-[#B99436] bg-[#FFF9E8]":"border-gray-200 bg-white hover:border-[#D4AF37]"}`}><span className="block text-base font-black">{option.label}</span><span className="mt-1 block text-xs text-gray-500">{option.kind} — عرض فقط</span></button>)}</div>
+ <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">{options.map(option=><button type="button" key={option.id} onClick={()=>setSelected(option.id)} aria-pressed={selected===option.id} className={`rounded-xl border p-4 text-right transition ${selected===option.id?"border-[#B99436] bg-[#FFF9E8]":"border-gray-200 bg-white hover:border-[#D4AF37]"}`}><PaymentProviderLogo providerId={option.id} className="mb-2 h-10 w-32"/><span className="block text-base font-black">{option.label}</span><span className="mt-1 block text-xs text-gray-500">{option.kind} — عرض فقط</span></button>)}</div>
  <div className="mt-5 rounded-xl border bg-gray-50 p-4 text-sm">الوسيلة المختارة: <strong>{options.find(option=>option.id===selected)?.label??"لم يتم الاختيار"}</strong></div>
  <button type="button" disabled className="mt-5 w-full cursor-not-allowed rounded-xl bg-gray-300 p-4 font-bold text-gray-700">تأكيد الدفع — غير متاح في المعاينة</button>
  </section>
