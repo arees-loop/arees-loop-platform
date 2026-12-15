@@ -12,6 +12,8 @@ export type PaymentRule = {
   serviceCodes?: string[];
   productIds?: string[];
   minTotalSar?: number;
+  /** When true, the minimum is strictly greater than, not inclusive. */
+  minTotalExclusive?: boolean;
   maxTotalSar?: number;
   /** Inclusive ISO calendar dates, evaluated in the business timezone by caller. */
   startDate?: string;
@@ -37,7 +39,7 @@ export function evaluatePaymentMethod(
   if (rules.some(rule => rule.enabled && rule.method === method && (
     (rule.minTotalSar !== undefined && (!Number.isFinite(rule.minTotalSar) || rule.minTotalSar < 0)) ||
     (rule.maxTotalSar !== undefined && (!Number.isFinite(rule.maxTotalSar) || rule.maxTotalSar < 0)) ||
-    (rule.minTotalSar !== undefined && rule.maxTotalSar !== undefined && rule.minTotalSar > rule.maxTotalSar) ||
+    (rule.minTotalSar !== undefined && rule.maxTotalSar !== undefined && (rule.minTotalSar > rule.maxTotalSar || (rule.minTotalExclusive === true && rule.minTotalSar === rule.maxTotalSar))) ||
     (rule.startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(rule.startDate)) ||
     (rule.endDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(rule.endDate)) ||
     (rule.startDate !== undefined && rule.endDate !== undefined && rule.startDate > rule.endDate)
@@ -46,14 +48,23 @@ export function evaluatePaymentMethod(
       (typeof context.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(context.date))) {
     return { visible: false, reason: "missing_or_invalid_date" };
   }
+  // Commercial guardrail: installment methods are never eligible at or below SAR 6,000.
+  // A rule cannot override this floor; provider readiness is checked above.
+  if ((method === "tamara" || method === "tabby") && context.totalSar <= 6000) {
+    return { visible: false, reason: "below_installment_threshold" };
+  }
+  const methodRules = rules.filter(rule => rule.enabled && rule.method === method);
   const matches = rules.filter(rule => rule.enabled && rule.method === method &&
     (!rule.serviceCodes?.length || rule.serviceCodes.some(code => context.serviceCodes.includes(code))) &&
     (!rule.productIds?.length || rule.productIds.some(id => context.productIds.includes(id))) &&
-    (rule.minTotalSar === undefined || context.totalSar >= rule.minTotalSar) &&
+    (rule.minTotalSar === undefined || (rule.minTotalExclusive === true ? context.totalSar > rule.minTotalSar : context.totalSar >= rule.minTotalSar)) &&
     (rule.maxTotalSar === undefined || context.totalSar <= rule.maxTotalSar) &&
     (rule.startDate === undefined || (typeof context.date === "string" && context.date >= rule.startDate)) &&
     (rule.endDate === undefined || (typeof context.date === "string" && context.date <= rule.endDate)));
   if (matches.some(rule => rule.action === "hide")) return { visible: false, reason: "blocked_by_rule" };
   if (matches.some(rule => rule.action === "show")) return { visible: true, reason: "allowed_by_rule" };
+  if (method === "tamara" || method === "tabby" || methodRules.some(rule => rule.action === "show")) {
+    return { visible: false, reason: "no_matching_allow_rule" };
+  }
   return { visible: true, reason: "provider_available" };
 }
