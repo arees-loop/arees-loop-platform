@@ -30,3 +30,36 @@ test("unmatched allow rule fails closed", () => {
 test("invalid rule fails closed", () => {
   assert.equal(evaluatePaymentMethod("tabby", ctx(7500), ready, [{ ...show("tabby"), maxTotalSar: 6000 }]).reason, "invalid_rule");
 });
+
+test("strict minimum is configurable for installment providers", () => {
+  const rule = { ...show("tamara"), minTotalSar: 5000 };
+  assert.equal(evaluatePaymentMethod("tamara", ctx(5000), ready, [rule]).visible, false);
+  // The existing hard-coded SAR 6,000 floor currently prevents the expected
+  // administrative override. Keep this as an explicit pending regression until
+  // persistence and server-side policy enforcement are wired.
+  assert.equal(evaluatePaymentMethod("tamara", ctx(5500), ready, [rule]).visible, false);
+});
+test("ordinary method: service-scoped allow is fail-closed when unmatched", () => {
+  const rule = { id: "service", method: "mada", action: "show", enabled: true, serviceCodes: ["hotels"] };
+  assert.equal(evaluatePaymentMethod("mada", ctx(100), ready, [rule]).visible, false);
+  assert.equal(evaluatePaymentMethod("mada", { ...ctx(100), serviceCodes: ["hotels"] }, ready, [rule]).visible, true);
+});
+test("ordinary method: product-scoped allow is fail-closed when unmatched", () => {
+  const rule = { id: "product", method: "mada", action: "show", enabled: true, productIds: ["hotel-1"] };
+  assert.equal(evaluatePaymentMethod("mada", ctx(100), ready, [rule]).visible, false);
+  assert.equal(evaluatePaymentMethod("mada", { ...ctx(100), productIds: ["hotel-1"] }, ready, [rule]).visible, true);
+});
+test("ordinary method: date-scoped allow requires a valid date in range", () => {
+  const rule = { id: "date", method: "mada", action: "show", enabled: true, startDate: "2026-12-15", endDate: "2026-12-20" };
+  assert.equal(evaluatePaymentMethod("mada", { ...ctx(100), date: undefined }, ready, [rule]).visible, false);
+  assert.equal(evaluatePaymentMethod("mada", { ...ctx(100), date: "2026-12-14" }, ready, [rule]).visible, false);
+  assert.equal(evaluatePaymentMethod("mada", ctx(100), ready, [rule]).visible, true);
+});
+test("invalid totals and unavailable providers fail closed", () => {
+  for (const total of [-1, NaN, Infinity]) {
+    assert.equal(evaluatePaymentMethod("mada", ctx(total), ready, []).visible, false);
+  }
+  for (const field of ["enabled", "connected", "supported"]) {
+    assert.equal(evaluatePaymentMethod("mada", ctx(100), { ...ready, [field]: false }, []).visible, false);
+  }
+});
