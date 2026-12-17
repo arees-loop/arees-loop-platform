@@ -1,4 +1,4 @@
 {
   "buildCommand": "npm run build",
-  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && { [ \"$VERCEL_GIT_COMMIT_REF\" = \"feature/neoleap-payment-release-base-20261105\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"feature/arees-travel-ksa-rebrand-20261126\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"fix/payment-policy-strict-threshold-20261215\" ]; }; then exit 1; else exit 0; fi"
+  "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in preview:feature/neoleap-payment-release-base-20261105|preview:feature/arees-travel-ksa-rebrand-20261126|preview:fix/payment-policy-strict-threshold-20261215) exit 1;; *) exit 0;; esac"
 }
