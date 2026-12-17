@@ -34,6 +34,15 @@ const [saving,setSaving]=useState(false);
 const [saveMessage,setSaveMessage]=useState("");
 useEffect(()=>{fetch("/api/admin/ksa-payment-providers",{cache:"no-store"}).then(r=>r.json()).then(d=>{setStorageReady(d.ready===true);setStorageMessage(d.ready===true?"التخزين المشفر جاهز لحفظ المفاتيح دون تفعيل الدفع":(d.message||"التخزين الآمن غير جاهز؛ الحفظ مغلق"));setConfigured(Object.fromEntries((d.providers||[]).map((p:{provider:string;configuredFields:string[]})=>[p.provider,p.configuredFields])));}).catch(()=>{setStorageReady(false);setStorageMessage("تعذر التحقق من التخزين الآمن؛ الحفظ مغلق");});},[]);
 async function saveCredentials(){if(!current||!storageReady)return;setSaving(true);setSaveMessage("");try{const supported=new Set(["tabby","tamara","mispay","madfu","emkan"]);if(!supported.has(current.id))throw Error("هذه الوسيلة لا تدعم حفظ مفاتيح الربط حالياً.");const mapped=Object.fromEntries(current.fields.map(f=>[f.key,credentials[f.key]]).filter(([,v])=>typeof v==="string"&&v.trim()));const res=await fetch("/api/admin/ksa-payment-providers",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:current.id,credentials:mapped,enabled:false})});const data=await res.json();if(!res.ok)throw Error(data.message||"تعذر الحفظ");setSaveMessage("تم حفظ المفاتيح مشفرة، والدفع ما زال غير مفعّل.");setCredentials({});setConfigured(v=>({...v,[current.id]:data.configuredFields||[]}));}catch(e){setSaveMessage(e instanceof Error?e.message:"تعذر الحفظ");}finally{setSaving(false);}}
+async function testTamara(){
+ setSaving(true);setSaveMessage("");
+ try{
+  const r=await fetch("/api/admin/ksa-payment-providers/test",{method:"POST"});
+  const d=await r.json();
+  if(!r.ok||d.connected!==true)throw Error();
+  setSaveMessage("نجح اتصال API التجريبي. لم يُختبر توقيع الإشعارات بعد.");
+ }catch{setSaveMessage("لم ينجح تأكيد اتصال تمارا التجريبي.");}finally{setSaving(false);}
+}
 const [previewToggles,setPreviewToggles]=useState<Record<string,boolean>>({});
 const current=providers.find(p=>p.id===selected);
 return <main dir="rtl" className="mx-auto max-w-6xl px-5 py-9 text-[#173C35]">
@@ -48,6 +57,7 @@ return <main dir="rtl" className="mx-auto max-w-6xl px-5 py-9 text-[#173C35]">
 <div className="my-7 flex justify-center"><Logo provider={current}/></div>{officialBrandLinks[current.id]&&<a href={officialBrandLinks[current.id]} target="_blank" rel="noopener noreferrer" className="text-sm underline text-[#173C35]">تحميل الشعار المعتمد من موقع المزود</a>}{configured[current.id]?.length>0&&<p className="text-xs text-emerald-800">حقول محفوظة سابقاً: {configured[current.id].length} (القيم السرية مخفية)</p>}
 <p role="status" className="mt-3 rounded-lg border p-3 text-sm">{storageMessage}</p><p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">تُحفظ إعدادات الربط مشفرة في قاعدة بيانات المنصة الحالية بعد تجهيز مفتاح التشفير وجدول الإعدادات. حفظ المفاتيح لا يفعّل الدفع أو يسمح بتحصيل الأموال.</p>
 {current.fields.length>0&&<div className="mt-6 space-y-4"><h3 className="font-bold">بيانات الربط</h3>{current.fields.map(f=><label key={f.key} className="block text-sm font-semibold">{f.label} <span className="text-red-600">*</span><input disabled={!storageReady} value={credentials[f.key]||""} onChange={e=>setCredentials(v=>({...v,[f.key]:e.target.value}))} type={f.secret?"password":"text"} autoComplete="off" placeholder={storageReady?"أدخل القيمة الجديدة (لن تُعرض بعد الحفظ)":"يتاح بعد تجهيز التخزين الآمن"} className="mt-2 w-full rounded-xl border bg-gray-50 p-3 text-sm" /></label>)}</div>}
+{current.id==="tamara"&&<button type="button" disabled={!storageReady||saving||!configured.tamara?.includes("apiToken")||!configured.tamara?.includes("notificationToken")} onClick={()=>void testTamara()} className="mt-3 rounded-lg border px-4 py-2 text-sm disabled:opacity-40">اختبار اتصال Sandbox</button>}
 {current.toggles.length>0&&<div className="mt-7 space-y-4"><h3 className="font-bold">الإعدادات — معاينة محلية</h3>{current.toggles.map((t,i)=>{const key=current.id+":"+i;return <label key={key} className="flex items-center justify-between gap-3 border-b pb-3 text-sm"><span>{t}</span><input type="checkbox" checked={!!previewToggles[key]} onChange={e=>setPreviewToggles(v=>({...v,[key]:e.target.checked}))} className="h-5 w-5 accent-[#0E5B55]"/></label>})}</div>}
 {current.note&&<p className="mt-6 rounded-xl bg-sky-50 p-3 text-sm leading-7 text-sky-900">{current.note}</p>}
 {current.id==="bank"&&<Link href="/admin/settings/bank-accounts" className="mt-6 inline-block rounded-lg border px-4 py-3 text-sm font-bold">فتح إدارة الحسابات البنكية</Link>}

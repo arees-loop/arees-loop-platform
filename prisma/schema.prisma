@@ -1123,3 +1123,28 @@ model KsaPaymentProviderConfig {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+/** Stored policy used by the server for checkout eligibility. */
+model KsaPaymentPolicyConfig {
+  id          String   @id
+  rules       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+/** Sandbox-only attempts. No customer booking or live payment is created. */
+model TamaraSandboxAttempt {
+  id              String   @id @default(cuid())
+  orderReference  String   @unique
+  userId          String
+  amountMinor     Int
+  currency        String   @default("SAR")
+  providerOrderId String?  @unique
+  checkoutId      String?
+  checkoutUrl     String?
+  status          String   @default("INITIATING")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}

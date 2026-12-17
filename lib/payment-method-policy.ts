@@ -48,11 +48,6 @@ export function evaluatePaymentMethod(
       (typeof context.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(context.date))) {
     return { visible: false, reason: "missing_or_invalid_date" };
   }
-  // Commercial guardrail: installment methods are never eligible at or below SAR 6,000.
-  // A rule cannot override this floor; provider readiness is checked above.
-  if ((method === "tamara" || method === "tabby") && context.totalSar <= 6000) {
-    return { visible: false, reason: "below_installment_threshold" };
-  }
   const methodRules = rules.filter(rule => rule.enabled && rule.method === method);
   const matches = rules.filter(rule => rule.enabled && rule.method === method &&
     (!rule.serviceCodes?.length || rule.serviceCodes.some(code => context.serviceCodes.includes(code))) &&
@@ -67,4 +62,45 @@ export function evaluatePaymentMethod(
     return { visible: false, reason: "no_matching_allow_rule" };
   }
   return { visible: true, reason: "provider_available" };
+}
+
+/** Default commercial policy, editable by a super administrator in the test environment. */
+export function defaultPaymentRules(): PaymentRule[] {
+  return (["tamara", "tabby"] as const).map(method => ({
+    id: "default-" + method, method, action: "show", enabled: true,
+    minTotalSar: 6000, minTotalExclusive: true,
+  }));
+}
+
+export function validPaymentRules(value: unknown): value is PaymentRule[] {
+  if (!Array.isArray(value) || value.length > 200) return false;
+  const methods: PaymentMethodId[] = ["mada","visa","mastercard","apple_pay","stc_pay","bank_transfer","neoleap","tabby","tamara","madafooat","mispay","emkan"];
+  const ids = new Set<string>();
+  const money = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1000000 && Math.abs(n * 100 - Math.round(n * 100)) < 0.00001;
+  const list = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= 100 && v.every(x => typeof x === "string" && x.length > 0 && x.length <= 120));
+  return value.every(r => {
+    if (!r || typeof r !== "object" || typeof r.id !== "string" || !r.id || r.id.length > 120 || ids.has(r.id)) return false;
+    ids.add(r.id);
+    return methods.includes(r.method) && ["show","hide"].includes(r.action) && typeof r.enabled === "boolean" &&
+      list(r.serviceCodes) && list(r.productIds) &&
+      (r.minTotalSar === undefined || money(r.minTotalSar)) && (r.maxTotalSar === undefined || money(r.maxTotalSar)) &&
+      (r.minTotalExclusive === undefined || typeof r.minTotalExclusive === "boolean") &&
+      !(r.minTotalSar !== undefined && r.maxTotalSar !== undefined && (r.minTotalSar > r.maxTotalSar || (r.minTotalExclusive && r.minTotalSar === r.maxTotalSar))) &&
+      (r.startDate === undefined || (typeof r.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.startDate))) &&
+      (r.endDate === undefined || (typeof r.endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.endDate))) &&
+      !(r.startDate && r.endDate && r.startDate > r.endDate);
+  });
+}
+
+/** Normalize stored service categories for policy comparisons. */
+export function paymentServiceCodes(category: string, subCategory?: string | null): string[] {
+  const aliases: Record<string, string> = {
+    flight: "flights", flights: "flights", hotel: "hotels", hotels: "hotels",
+    ferry: "ferries", ferries: "ferries", visa: "visas", visas: "visas",
+    global_tour: "global_tours", global_tours: "global_tours",
+    local_tour: "local_tours", local_tours: "local_tours",
+  };
+  const codes = [category, subCategory].filter((v): v is string => typeof v === "string" && !!v)
+    .map(v => v.trim().toLowerCase().replace(/[ -]+/g, "_")).filter(Boolean);
+  return [...new Set(codes.map(code => aliases[code] ?? code))];
 }

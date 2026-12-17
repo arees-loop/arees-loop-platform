@@ -1,25 +1,31 @@
+import { isActivePaymentAdmin } from "@/lib/payments/payment-admin-authorization";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentSession } from "@/lib/session";
 import { paymentProviderCatalog, isPaymentProviderCode } from "@/lib/payments/provider-catalog";
 import { encryptPaymentSecret } from "@/lib/payments/provider-secrets";
+import { hasPaymentEncryptionKey, isPaymentSandbox, verifyPaymentTestDatabase } from "@/lib/payments/sandbox-environment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 const allowedKeys=new Set<string>(Object.values(paymentProviderCatalog).flatMap(p=>[...p.required]));
 async function authorize(){
+ if (!isPaymentSandbox()) return null;
  const session=await getCurrentSession();
- return session?.user?.status==="ACTIVE" && session.user.role==="SUPER_ADMIN" ? session : null;
+ return isActivePaymentAdmin(session?.user) ? session : null;
 }
-/** One existing database is intentional. Require a dedicated encryption key and the payment-config table; never enable charging here. */
-function storageReady(){
- return !!process.env.AREES_PAYMENT_CREDENTIALS_KEY &&
- process.env.VERCEL_GIT_COMMIT_REF==="feature/arees-travel-ksa-rebrand-20261126";
+async function storageReady() {
+ if (!isPaymentSandbox() || !hasPaymentEncryptionKey()) return false;
+ try {
+  await verifyPaymentTestDatabase();
+  await prisma.ksaPaymentProviderConfig.findFirst({ select: { provider: true } });
+  return true;
+ } catch { return false; }
 }
 export async function GET(){
  const session=await authorize();if(!session)return reply({error:"FORBIDDEN"},403);
- if(!storageReady())return reply({ready:false,providers:[],message:"يلزم إعداد مفتاح تشفير بيانات الدفع على الخادم قبل حفظ المفاتيح."},503);
+ if(!await storageReady())return reply({ready:false,providers:[],message:"يلزم إعداد مفتاح تشفير بيانات الدفع على الخادم قبل حفظ المفاتيح."},503);
  try{
   const records=await prisma.ksaPaymentProviderConfig.findMany({select:{provider:true,enabled:true,encryptedCredentials:true,updatedAt:true}});
   return reply({ready:true,providers:records.map(r=>({provider:r.provider,enabled:r.enabled,configuredFields:Object.keys(r.encryptedCredentials as Record<string,unknown>),updatedAt:r.updatedAt}))});
@@ -27,7 +33,7 @@ export async function GET(){
 }
 export async function PUT(req:NextRequest){
  const session=await authorize();if(!session)return reply({error:"FORBIDDEN"},403);
- if(!storageReady())return reply({error:"STORAGE_NOT_READY",message:"الحفظ مغلق حتى إعداد مفتاح تشفير بيانات الدفع على الخادم."},503);
+ if(!await storageReady())return reply({error:"STORAGE_NOT_READY",message:"الحفظ مغلق حتى إعداد مفتاح تشفير بيانات الدفع على الخادم."},503);
  const body=await req.json().catch(()=>null);
  if(!body||typeof body.provider!=="string"||!isPaymentProviderCode(body.provider)||!body.credentials||typeof body.credentials!=="object"||Array.isArray(body.credentials)||body.enabled!==false)return reply({error:"INVALID_INPUT",message:"حفظ بيانات الاعتماد فقط؛ تفعيل الدفع الحقيقي غير متاح."},400);
  const fields=Object.entries(body.credentials as Record<string,unknown>);

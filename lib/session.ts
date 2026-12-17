@@ -20,7 +20,7 @@ export async function createSession(
   userId: string,
   request?: Request,
 ) {
-  if (!process.env.DATABASE_URL) {
+  if (!process.env.DATABASE_URL && !process.env.AREES_PAYMENT_TEST_DATABASE_URL) {
     throw new Error("DATABASE_URL is not defined");
   }
 
@@ -72,7 +72,7 @@ export async function createSession(
 }
 
 export async function getCurrentSession() {
-  if (!process.env.DATABASE_URL) {
+  if (!process.env.DATABASE_URL && !process.env.AREES_PAYMENT_TEST_DATABASE_URL) {
     return null;
   }
 
@@ -185,7 +185,7 @@ export async function deleteCurrentSession() {
 export async function deleteAllUserSessions(
   userId: string,
 ) {
-  if (!process.env.DATABASE_URL) {
+  if (!process.env.DATABASE_URL && !process.env.AREES_PAYMENT_TEST_DATABASE_URL) {
     throw new Error("DATABASE_URL is not defined");
   }
 

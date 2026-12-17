@@ -18,6 +18,44 @@ export default function CartBankCheckout({items,couponCode,total,pointsDiscount}
  const [cardEnabled,setCardEnabled]=useState(false);
  const [cardReference,setCardReference]=useState("");
  const [cardStatus,setCardStatus]=useState("");
+ const [installmentInfo,setInstallmentInfo]=useState<{tamara:boolean;tabby:boolean}>({tamara:false,tabby:false});
+ useEffect(()=>{
+  const controller=new AbortController();
+  const timer=window.setTimeout(()=>{
+   fetch("/api/payments/installments",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,couponCode}),signal:controller.signal})
+    .then(r=>r.json()).then(d=>{if(!controller.signal.aborted)setInstallmentInfo({tamara:d.tamara===true,tabby:d.tabby===true});})
+    .catch(()=>{if(!controller.signal.aborted)setInstallmentInfo({tamara:false,tabby:false});});
+  },250);
+  return()=>{window.clearTimeout(timer);controller.abort();};
+ },[items,couponCode]);
+ const [tamaraTestReference,setTamaraTestReference]=useState("");
+ const [tamaraStatus,setTamaraStatus]=useState("");
+ useEffect(()=>{
+  if(!order)return;
+  let alive=true;
+  fetch("/api/payments/installments?reference="+encodeURIComponent(order.reference),{cache:"no-store",credentials:"include"})
+   .then(r=>r.json()).then(d=>{if(alive)setTamaraTestReference(d.tamaraSandboxTestAvailable===true?order.reference:"");}).catch(()=>{});
+  return()=>{alive=false;};
+ },[order]);
+ async function startTamaraTest(){
+  if(!order)return;
+  setBusy(true);setError("");
+  try{
+   const r=await fetch("/api/payments/tamara/session",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:order.reference})});
+   const d=await r.json();if(!r.ok||typeof d.checkoutUrl!=="string")throw Error("تعذر بدء اختبار تمارا.");
+   window.location.assign(d.checkoutUrl);
+  }catch(e){setError(e instanceof Error?e.message:"تعذر بدء الاختبار.");}finally{setBusy(false);}
+ }
+ async function checkTamaraTest(){
+  if(!order)return;
+  setBusy(true);setError("");
+  try{
+   const r=await fetch("/api/payments/tamara/status",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:order.reference})});
+   const d=await r.json();if(!r.ok)throw Error("تعذر التحقق من اختبار تمارا.");
+   setTamaraStatus(d.status);
+  }catch(e){setError(e instanceof Error?e.message:"تعذر التحقق من الاختبار.");}finally{setBusy(false);}
+ }
+
  useEffect(()=>{fetch("/api/payments/neoleap/readiness",{cache:"no-store"}).then(r=>r.json()).then(x=>setCardEnabled(x.available===true)).catch(()=>{});},[]);
  async function startCard(){
   if(!order)return;
@@ -85,7 +123,14 @@ export default function CartBankCheckout({items,couponCode,total,pointsDiscount}
    <button type="button" disabled={!!order} onClick={()=>setMethod("BANK")} aria-pressed={method==="BANK"} className={`rounded-xl border px-4 py-3 text-right text-sm font-bold transition ${method==="BANK"?"border-[#B9974A] bg-[#FFF2CA]":"border-[#DED5BE] bg-white"}`}>🏦 التحويل البنكي</button>
    <button type="button" disabled={!!order} onClick={()=>setMethod("CARD")} aria-pressed={method==="CARD"} className={`rounded-xl border px-4 py-3 text-right text-sm font-bold transition ${method==="CARD"?"border-[#B9974A] bg-[#FFF2CA]":"border-[#DED5BE] bg-white"}`}>💳 الدفع الإلكتروني والتقسيط <span className="mr-2 rounded-full bg-[#F3E2B0] px-2 py-0.5 text-[10px] text-[#8A6521]">{cardEnabled?"اختبار":"قريباً"}</span></button>
   </div>
-  {!order&&!cardEnabled&&<div className="mt-4 rounded-xl border bg-white p-4 text-xs leading-7"><p>الدفع الإلكتروني والتقسيط سيُفعّلان فقط بعد استكمال التعاقد والتكامل مع مزود الخدمة. الخيارات المعروضة أدناه معلوماتية وغير قابلة للسداد حالياً.</p><div className="mt-3 flex flex-wrap gap-2">{["مدى","Visa","Mastercard","Apple Pay","stc pay"].map(p=><span key={p} className="rounded-lg border border-[#D4AF37]/30 px-2 py-1 font-bold">{p} · قريباً</span>)}</div><p className="mt-3 font-bold">شعارات شركات التقسيط المخطط دعمها — ليست متاحة للدفع حالياً</p><div className="mt-2 flex flex-wrap items-center gap-2">{["tabby","tamara","emkan","mispay","madfu"].map(id=><div key={id} className="rounded-lg border border-[#D4AF37]/20 bg-white px-1"><PaymentProviderLogo providerId={id}/></div>)}</div></div>}
+  {!order&&!cardEnabled&&<div className="mt-4 rounded-xl border bg-white p-4 text-xs leading-7"><p>الدفع الإلكتروني والتقسيط سيُفعّلان فقط بعد استكمال التعاقد والتكامل مع مزود الخدمة. الخيارات المعروضة أدناه معلوماتية وغير قابلة للسداد حالياً.</p><div className="mt-3 flex flex-wrap gap-2">{["مدى","Visa","Mastercard","Apple Pay","stc pay"].map(p=><span key={p} className="rounded-lg border border-[#D4AF37]/30 px-2 py-1 font-bold">{p} · قريباً</span>)}</div><p className="mt-3 font-bold">شعارات شركات التقسيط المخطط دعمها — ليست متاحة للدفع حالياً</p><div className="mt-2 flex flex-wrap items-center gap-2">{["tabby","tamara","emkan","mispay","madfu"].filter(id=>id==="tabby"?installmentInfo.tabby:id==="tamara"?installmentInfo.tamara:true).map(id=><div key={id} className="rounded-lg border border-[#D4AF37]/20 bg-white px-1"><PaymentProviderLogo providerId={id}/></div>)}</div></div>}
+  {order&&tamaraTestReference===order.reference&&method==="CARD"&&<div className="mt-4 rounded-xl border bg-white p-4 text-sm">
+   <p>اختبار تمارا المعزول لحساب الاختبار فقط</p>
+   <div className="mt-3 flex flex-wrap gap-2">
+    <button type="button" disabled={busy} onClick={()=>void startTamaraTest()} className="rounded-lg bg-[#0D3B34] px-4 py-2 text-white">بدء جلسة تمارا التجريبية</button>
+    <button type="button" disabled={busy} onClick={()=>void checkTamaraTest()} className="rounded-lg border px-4 py-2">التحقق من الحالة</button>
+   </div>{tamaraStatus&&<p role="status">{tamaraStatus}</p>}
+  </div>}
   {cardEnabled&&method==="CARD"&&<div className="mt-4 rounded-xl border p-4 text-sm"><p>الدفع الإلكتروني في وضع الاختبار فقط. أنشئ مرجع الطلب أولاً، ثم انتقل لصفحة البنك.</p>{order?<div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={()=>void startCard()} className="rounded-lg bg-[#0D3B34] px-4 py-2 text-white">الانتقال للدفع التجريبي</button><button type="button" disabled={busy} onClick={()=>void checkCard()} className="rounded-lg border px-4 py-2">التحقق من نتيجة الدفع</button>{cardStatus&&<span role="status">{cardStatus}</span>}</div>:<p className="mt-2">اختر التحويل البنكي مؤقتاً لإنشاء مرجع طلب محفوظ، ثم عد إلى الدفع الإلكتروني.</p>}</div>}
   {(method==="BANK"||!order)&&<div className="mt-4 space-y-3">
    {!order&&banks.length>1&&<label className="block text-sm font-bold">الحساب المعتمد<select className="mt-2 w-full rounded-xl border p-3" value={bankId} onChange={e=>setBankId(e.target.value)}>{banks.map(b=><option key={b.id} value={b.id}>{b.bankName} — {b.iban.slice(-6)}</option>)}</select></label>}

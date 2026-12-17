@@ -34,10 +34,7 @@ test("invalid rule fails closed", () => {
 test("strict minimum is configurable for installment providers", () => {
   const rule = { ...show("tamara"), minTotalSar: 5000 };
   assert.equal(evaluatePaymentMethod("tamara", ctx(5000), ready, [rule]).visible, false);
-  // The existing hard-coded SAR 6,000 floor currently prevents the expected
-  // administrative override. Keep this as an explicit pending regression until
-  // persistence and server-side policy enforcement are wired.
-  assert.equal(evaluatePaymentMethod("tamara", ctx(5500), ready, [rule]).visible, false);
+  assert.equal(evaluatePaymentMethod("tamara", ctx(5500), ready, [rule]).visible, true);
 });
 test("ordinary method: service-scoped allow is fail-closed when unmatched", () => {
   const rule = { id: "service", method: "mada", action: "show", enabled: true, serviceCodes: ["hotels"] };
