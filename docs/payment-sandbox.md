@@ -15,6 +15,7 @@ For a newly provisioned empty Preview database, the optional bootstrap script is
 `VERCEL_ENV=preview`. It requires the separate test URL, platform URL, and an
 `AREES_PAYMENT_TEST_DATABASE_ID` in the form `arees-payment-test-<UUID>`. It refuses
 nonempty unmarked databases and creates the schema and marker in one transaction.
+The Prisma Postgres managed `ppg.query_stats` view is permitted and left untouched.
 Remove the bootstrap variable after successful initialization. This creates a schema
 snapshot for testing and does not apply or alter production migration history.
 Initialization also verifies an encrypted write and read in a rolled-back savepoint

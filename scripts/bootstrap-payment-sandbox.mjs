@@ -98,6 +98,7 @@ async function initialize() {
     stage = 'database connection';
     await client.connect();
     await client.query('BEGIN');
+    await client.query('SET LOCAL search_path TO public, pg_catalog');
     await client.query('SELECT pg_advisory_xact_lock(726183492)');
     const markerTable = await client.query(`SELECT to_regclass('public."AreesPaymentTestEnvironment"') AS name`);
     if (markerTable.rows[0].name) {
@@ -117,6 +118,7 @@ async function initialize() {
     stage = 'empty database verification';
     const objects = await client.query(`SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%'
+      AND NOT (n.nspname = 'ppg' AND c.relname = 'query_stats' AND c.relkind = 'v')
       UNION ALL SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
       WHERE t.typtype = 'e' AND n.nspname NOT IN ('pg_catalog','information_schema') LIMIT 1`);
     if (objects.rowCount) {
@@ -130,11 +132,7 @@ async function initialize() {
       const enums = await client.query(`SELECT count(*)::int AS count FROM pg_type t
         JOIN pg_namespace n ON n.oid = t.typnamespace WHERE t.typtype = 'e'
         AND n.nspname NOT IN ('pg_catalog','information_schema')`);
-      const views = await client.query(`SELECT n.nspname AS schema, c.relname AS name FROM pg_class c
-        JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'v'
-        AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%'
-        ORDER BY 1,2 LIMIT 5`);
-      console.error('Nonempty database inventory: ' + JSON.stringify({ objects: inventory.rows, enums: enums.rows[0].count, views: views.rows }));
+      console.error('Nonempty database inventory: ' + JSON.stringify({ objects: inventory.rows, enums: enums.rows[0].count }));
       throw Error();
     }
     stage = 'schema generation';
