@@ -67,12 +67,17 @@ async function initialize() {
   const url = process.env.AREES_PAYMENT_TEST_DATABASE_URL;
   const platform = process.env.DATABASE_URL;
   const marker = process.env.AREES_PAYMENT_TEST_DATABASE_ID;
+  stage = 'encryption key configuration';
   const key = encryptionKey();
+  stage = 'test administrator configuration';
   const password = process.env.AREES_PAYMENT_TEST_ADMIN_PASSWORD || '';
   if (!/^[A-Za-z0-9_-]{43,}$/.test(password)) throw Error();
+  stage = 'Preview branch and marker configuration';
   if (requested !== 'initialize-empty-test-database' || process.env.VERCEL_ENV !== 'preview' ||
-      process.env.VERCEL_GIT_COMMIT_REF !== branch || !url || !platform ||
-      !/^arees-payment-test-[0-9a-f-]{36}$/i.test(marker || '') || identity(url) === identity(platform)) throw Error();
+      process.env.VERCEL_GIT_COMMIT_REF !== branch ||
+      !/^arees-payment-test-[0-9a-f-]{36}$/i.test(marker || '')) throw Error();
+  stage = 'database URL configuration';
+  if (!url || !platform || identity(url) === identity(platform)) throw Error();
 
   const client = new Client({ connectionString: url, connectionTimeoutMillis: 10000 });
   client.on('error', () => {});
