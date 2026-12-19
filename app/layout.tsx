@@ -136,13 +136,6 @@ export default function RootLayout({
         <SaudiBusinessVerification />
         <InstallAreesApp />
 
-        {/* Always-visible floating status badge, positioned below the sticky header on every route. */}
-        <div className="pointer-events-none fixed left-5 top-[112px] z-[120] md:left-10 md:top-[128px]">
-          <div className="flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#073F37]/90 px-2 py-1 shadow-sm backdrop-blur-xl">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
-            <span className="whitespace-nowrap text-[9px] font-semibold text-white md:text-[10px]">تحت التطوير</span>
-          </div>
-        </div>
       </body>
     </html>
   );
