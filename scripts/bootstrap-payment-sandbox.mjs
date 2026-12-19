@@ -59,7 +59,12 @@ async function ensureTestAdministrator(client, password) {
 function identity(value) {
   const url = new URL(value);
   if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) throw Error();
-  return [url.hostname.toLowerCase(), url.port || '5432', decodeURIComponent(url.pathname)].join('|');
+  const host = url.hostname.toLowerCase().replace(/^pooled\.db\.prisma\.io$/, 'db.prisma.io');
+  // Prisma Postgres routes separate resources through a shared host and database name.
+  // The resource-specific username is part of that routing identity.
+  const tenant = host === 'db.prisma.io' ? decodeURIComponent(url.username) : '';
+  if (host === 'db.prisma.io' && !tenant) throw Error();
+  return [host, url.port || '5432', decodeURIComponent(url.pathname), tenant].join('|');
 }
 
 async function initialize() {

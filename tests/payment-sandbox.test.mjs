@@ -17,6 +17,13 @@ test("preview refuses to fall back to the platform database", () => {
   assert.equal(paymentDatabaseUrl({ ...env, AREES_PAYMENT_TEST_DATABASE_URL: local, AREES_PAYMENT_TEST_DATABASE_ID: "test" }), local);
   assert.throws(() => paymentDatabaseUrl({ ...env, VERCEL_ENV: "production", AREES_PAYMENT_ENVIRONMENT: "sandbox", AREES_PAYMENT_TEST_DATABASE_URL: local, AREES_PAYMENT_TEST_DATABASE_ID: "test" }));
 });
+test("distinguishes Prisma Postgres tenants but rejects pooled aliases of the same tenant", () => {
+  const env = { VERCEL_ENV: "preview", AREES_PAYMENT_ENVIRONMENT: "sandbox",
+    DATABASE_URL: "postgres://tenant1:password@db.prisma.io/postgres", AREES_PAYMENT_TEST_DATABASE_ID: "test" };
+  assert.equal(paymentDatabaseUrl({ ...env, AREES_PAYMENT_TEST_DATABASE_URL: "postgres://tenant2:password@db.prisma.io/postgres" }),
+    "postgres://tenant2:password@db.prisma.io/postgres");
+  assert.throws(() => paymentDatabaseUrl({ ...env, AREES_PAYMENT_TEST_DATABASE_URL: "postgres://tenant1:other@pooled.db.prisma.io/postgres" }));
+});
 test("requires a canonical 32-byte encryption key", () => {
   assert.equal(hasPaymentEncryptionKey({}), false);
   assert.equal(hasPaymentEncryptionKey({ AREES_PAYMENT_CREDENTIALS_KEY: randomBytes(32).toString("base64") }), true);
@@ -35,6 +42,7 @@ test("bootstrap refuses production and shared databases before connecting", () =
   assert.equal(run({}).status, 0);
   const env = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "fix/payment-policy-strict-threshold-20261215",
     AREES_PAYMENT_BOOTSTRAP: "initialize-empty-test-database", AREES_PAYMENT_TEST_DATABASE_ID: "arees-payment-test-00000000-0000-0000-0000-000000000000",
+    AREES_PAYMENT_CREDENTIALS_KEY: randomBytes(32).toString("base64"), AREES_PAYMENT_TEST_ADMIN_PASSWORD: randomBytes(32).toString("base64url"),
     DATABASE_URL: prod, AREES_PAYMENT_TEST_DATABASE_URL: local };
   for (const overrides of [{ VERCEL_ENV: "production" }, { VERCEL_GIT_COMMIT_REF: "main" }, { AREES_PAYMENT_TEST_DATABASE_URL: prod }]) {
     const result = run({ ...env, ...overrides });

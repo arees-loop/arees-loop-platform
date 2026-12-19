@@ -8,7 +8,11 @@ function databaseIdentity(value: string): string {
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) {
     throw new Error("Invalid PostgreSQL URL");
   }
-  return [url.hostname.toLowerCase(), url.port || "5432", decodeURIComponent(url.pathname)].join("|");
+  const host = url.hostname.toLowerCase().replace(/^pooled\.db\.prisma\.io$/, "db.prisma.io");
+  // Prisma Postgres uses a resource-specific username to route its shared endpoint.
+  const tenant = host === "db.prisma.io" ? decodeURIComponent(url.username) : "";
+  if (host === "db.prisma.io" && !tenant) throw new Error("Invalid Prisma Postgres tenant");
+  return [host, url.port || "5432", decodeURIComponent(url.pathname), tenant].join("|");
 }
 
 export function isPaymentSandbox(env: Environment = process.env): boolean {
