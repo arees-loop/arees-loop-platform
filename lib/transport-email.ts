@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { sendAreesOrderAlert } from "./arees-order-alert";
 
 export type TransportEmailData = {
   reference: string;
@@ -37,9 +38,11 @@ export async function sendTransportInquiryNotification(q: TransportEmailData): P
     ["ملاحظات",q.notes || "لا يوجد"],
   ];
   const details = rows.map(([label,value])=>`<tr><th style="text-align:right;padding:9px;background:#f7f4ea">${htmlSafe(label)}</th><td style="padding:9px">${htmlSafe(value)}</td></tr>`).join("");
-  const result = await new Resend(apiKey).emails.send({
+  const resend = new Resend(apiKey);
+  const result = await resend.emails.send({
     from, to:admins, subject:`طلب ${type} جديد · ${q.reference}`,
     html:`<main dir="rtl" style="font-family:Arial,sans-serif;color:#0D3B34"><h2>طلب حجز ${type} جديد</h2><p>هذا طلب استعلام فقط، وليس تذكرة مؤكدة أو عملية دفع.</p><table border="1" cellspacing="0" style="border-collapse:collapse;width:100%">${details}</table><p>افتح لوحة إدارة AREES LOOP لمراجعته والتواصل مع العميل.</p></main>`,
   });
   if (result.error) throw new Error(result.error.message);
+  await sendAreesOrderAlert(resend,from,admins,q.kind,q.reference);
 }

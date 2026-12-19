@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { sendAreesOrderAlert } from "./arees-order-alert";
 type HotelEmail={
   reference:string;customerName:string;customerEmail:string|null;countryCode:string;phone:string;
   destination:string;hotelName:string|null;checkInDate:string;checkOutDate:string;
@@ -18,9 +19,11 @@ export async function sendHotelInquiryNotification(q:HotelEmail){
     ["البالغون",String(q.adults)],["الأطفال",String(q.children)],["الملاحظات",q.notes||"لا توجد"],
   ];
   const table=details.map(([k,v])=>`<tr><th style="padding:8px;text-align:right;background:#faf6ed">${escapeHtml(k)}</th><td style="padding:8px">${escapeHtml(v)}</td></tr>`).join("");
-  const result=await new Resend(key).emails.send({
+  const resend = new Resend(key);
+  const result=await resend.emails.send({
     from,to:admins,subject:`طلب فندق جديد — ${q.reference}`,
     html:`<main dir="rtl" style="font-family:Arial,sans-serif;color:#0D3B34"><h2>طلب حجز فندق جديد</h2><p>تم حفظ طلب استعلام جديد في AREES LOOP؛ لا يوجد دفع أو حجز مؤكد.</p><table border="1" cellspacing="0" style="border-collapse:collapse;width:100%">${table}</table><p>افتح لوحة إدارة الفنادق لمتابعة الطلب وإسناده للموظف.</p></main>`,
   });
   if(result.error)throw new Error(result.error.message);
+  await sendAreesOrderAlert(resend,from,admins,"HOTEL",q.reference);
 }

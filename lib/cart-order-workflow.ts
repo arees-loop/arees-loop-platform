@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { sendAreesOrderAlert } from "./arees-order-alert";
 
 export const CART_ENTITY = "CART_BANK_CHECKOUT";
 export const CART_CREATED = "CART_BANK_CREATED";
@@ -64,6 +65,8 @@ export async function sendCartAdminMail(input:{reference:string;name:string;amou
   '<p><b>الحالة:</b> '+(receipt?"إيصال وارد — لا يعني تأكيد وصول المال":"رسالة تحتاج المتابعة")+'</p>'+
   '<p><a href="'+safe(link)+'">فتح الطلب في لوحة الإدارة</a></p>'+
   '<p>لا يتم اعتماد السداد إلا بعد مطابقة الحوالة مع الحساب البنكي فعلياً.</p></main>';
- const result=await new Resend(key).emails.send({from,to,subject,html});
+ const resend = new Resend(key);
+ const result=await resend.emails.send({from,to,subject,html});
  if(result.error)throw Error(result.error.message);
+ if(receipt)await sendAreesOrderAlert(resend,from,to,"CART_RECEIPT",input.reference);
 }
