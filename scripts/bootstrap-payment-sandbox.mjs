@@ -130,7 +130,11 @@ async function initialize() {
       const enums = await client.query(`SELECT count(*)::int AS count FROM pg_type t
         JOIN pg_namespace n ON n.oid = t.typnamespace WHERE t.typtype = 'e'
         AND n.nspname NOT IN ('pg_catalog','information_schema')`);
-      console.error('Nonempty database inventory: ' + JSON.stringify({ objects: inventory.rows, enums: enums.rows[0].count }));
+      const views = await client.query(`SELECT n.nspname AS schema, c.relname AS name FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'v'
+        AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%'
+        ORDER BY 1,2 LIMIT 5`);
+      console.error('Nonempty database inventory: ' + JSON.stringify({ objects: inventory.rows, enums: enums.rows[0].count, views: views.rows }));
       throw Error();
     }
     stage = 'schema generation';
