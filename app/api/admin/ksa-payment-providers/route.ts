@@ -45,9 +45,14 @@ export async function PUT(req:NextRequest){
  if(fields.length===0||fields.length>12||fields.some(([k,v])=>!allowedKeys.has(k)||!paymentProviderCatalog[body.provider as keyof typeof paymentProviderCatalog].required.includes(k as never)||typeof v!=="string"||v.trim().length===0||v.length>8192))return reply({error:"INVALID_CREDENTIALS"},400);
  try{
   const encrypted=Object.fromEntries(fields.map(([k,v])=>[k,encryptPaymentSecret(v as string)]));
+  // A create-only request must never overwrite an existing provider configuration.
+  if(body.createOnly===true){
+   await prisma.ksaPaymentProviderConfig.create({data:{provider:body.provider,encryptedCredentials:encrypted,enabled:false,updatedById:session.user.id}});
+   return reply({saved:true,enabled:false,configuredFields:Object.keys(encrypted)});
+  }
   const previous=await prisma.ksaPaymentProviderConfig.findUnique({where:{provider:body.provider},select:{encryptedCredentials:true}});
   const merged={...((previous?.encryptedCredentials||{}) as Record<string,string>),...encrypted};
   await prisma.ksaPaymentProviderConfig.upsert({where:{provider:body.provider},create:{provider:body.provider,encryptedCredentials:merged,enabled:false,updatedById:session.user.id},update:{encryptedCredentials:merged,enabled:false,updatedById:session.user.id}});
   return reply({saved:true,enabled:false,configuredFields:Object.keys(merged)});
- }catch{return reply({error:"SAVE_UNAVAILABLE",message:"تعذر الحفظ. لم يتم تفعيل الدفع."},503);}
+ }catch(error){if(error&&typeof error==="object"&&"code" in error&&error.code==="P2002")return reply({error:"PROVIDER_ALREADY_EXISTS"},409);return reply({error:"SAVE_UNAVAILABLE",message:"تعذر الحفظ. لم يتم تفعيل الدفع."},503);}
 }

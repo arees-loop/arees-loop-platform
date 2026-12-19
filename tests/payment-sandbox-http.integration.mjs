@@ -78,7 +78,9 @@ try {
   const notification = "synthetic-notification-token";
   assert.equal((await request("/api/admin/ksa-payment-providers","GET",undefined,null))[0],403);
   assert.equal((await request("/api/admin/ksa-payment-providers","GET",undefined,customerToken))[0],403);
-  assert.equal((await request("/api/admin/ksa-payment-providers","PUT",{provider:"tamara",credentials:{apiToken:"synthetic-api-token",notificationToken:notification},enabled:false}))[0],200);
+  const fakeCredentials = {provider:"tamara",credentials:{apiToken:"synthetic-api-token",notificationToken:notification},enabled:false,createOnly:true};
+  assert.equal((await request("/api/admin/ksa-payment-providers","PUT",fakeCredentials))[0],200);
+  assert.equal((await request("/api/admin/ksa-payment-providers","PUT",fakeCredentials))[0],409);
   const config = await request("/api/admin/ksa-payment-providers");
   assert.equal(config[0],200);
   assert.ok(!JSON.stringify(config).includes("synthetic-api-token") && !JSON.stringify(config).includes(notification));

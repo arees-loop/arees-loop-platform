@@ -25,6 +25,12 @@ the secret manager before initialization. The account is never overwritten.
 The password is not logged. Keep it in Vercel's encrypted environment settings
 for authorized operators to sign in. Never reuse a production password.
 
+An optional `AREES_PAYMENT_HTTP_SMOKE=run-once` on the exact Preview branch runs
+the built application locally during the build against the marked test database.
+It verifies login, the admin page, encrypted API persistence, redaction and
+create-only conflict handling. It refuses an existing Tamara configuration and
+removes only the exact synthetic record it created. Clear the flag after success.
+
 ## Tests
 
 Run `npm run test:payments`, `npx prisma validate`, `npx tsc --noEmit`, `npm run lint` and `npm run build`.

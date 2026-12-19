@@ -1,4 +1,4 @@
 {
-  "buildCommand": "node scripts/bootstrap-payment-sandbox.mjs && npm run build",
+  "buildCommand": "node scripts/bootstrap-payment-sandbox.mjs && npm run build && node scripts/verify-payment-preview.mjs",
   "ignoreCommand": "case \"$VERCEL_ENV:$VERCEL_GIT_COMMIT_REF\" in preview:feature/neoleap-payment-release-base-20261105|preview:feature/arees-travel-ksa-rebrand-20261126|preview:fix/payment-policy-strict-threshold-20261215) exit 1;; *) exit 0;; esac"
 }
