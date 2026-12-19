@@ -69,7 +69,11 @@ try {
       ...(token ? { cookie: "arees_loop_session=" + token } : {}),
       ...(body ? { "content-type": "application/json" } : {}), ...headers,
     }, ...(body ? { body: JSON.stringify(body) } : {}) });
-    return [r.status, await r.json()];
+    const raw = await r.text();
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch { throw Error(`Expected JSON from ${method} ${path.split("?")[0]} (HTTP ${r.status})`); }
+    return [r.status, parsed];
   }
   const notification = "synthetic-notification-token";
   assert.equal((await request("/api/admin/ksa-payment-providers","GET",undefined,null))[0],403);

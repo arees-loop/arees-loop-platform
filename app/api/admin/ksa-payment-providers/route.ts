@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentSession } from "@/lib/session";
 import { paymentProviderCatalog, isPaymentProviderCode } from "@/lib/payments/provider-catalog";
 import { encryptPaymentSecret } from "@/lib/payments/provider-secrets";
-import { hasPaymentEncryptionKey, isPaymentSandbox, verifyPaymentTestDatabase } from "@/lib/payments/sandbox-environment";
+import { isPaymentSandbox, paymentStorageConfiguration, verifyPaymentTestDatabase } from "@/lib/payments/sandbox-environment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,17 +15,21 @@ async function authorize(){
  const session=await getCurrentSession();
  return isActivePaymentAdmin(session?.user) ? session : null;
 }
-async function storageReady() {
- if (!isPaymentSandbox() || !hasPaymentEncryptionKey()) return false;
- try {
-  await verifyPaymentTestDatabase();
-  await prisma.ksaPaymentProviderConfig.findFirst({ select: { provider: true } });
-  return true;
- } catch { return false; }
+async function storageStatus(): Promise<{ready: boolean; reason?: string; message?: string}> {
+ const config=paymentStorageConfiguration();
+ if(config==="SANDBOX_REQUIRED")return {ready:false,reason:config,message:"الحفظ متاح في بيئة الاختبار المعزولة فقط."};
+ if(config==="ENCRYPTION_KEY_REQUIRED")return {ready:false,reason:config,message:"يلزم إعداد مفتاح تشفير صالح على الخادم."};
+ if(config==="TEST_DATABASE_REQUIRED")return {ready:false,reason:config,message:"قاعدة الاختبار المستقلة غير مهيأة. الحفظ مغلق لحماية قاعدة الإنتاج."};
+ try { await verifyPaymentTestDatabase(); }
+ catch { return {ready:false,reason:"DATABASE_VERIFICATION_FAILED",message:"تعذر إثبات عزل قاعدة الاختبار. الحفظ مغلق."}; }
+ try { await prisma.ksaPaymentProviderConfig.findFirst({select:{provider:true}}); }
+ catch { return {ready:false,reason:"CONFIG_TABLE_UNAVAILABLE",message:"تعذر الوصول إلى جدول إعدادات الدفع في قاعدة الاختبار."}; }
+ return {ready:true};
 }
 export async function GET(){
  const session=await authorize();if(!session)return reply({error:"FORBIDDEN"},403);
- if(!await storageReady())return reply({ready:false,providers:[],message:"يلزم إعداد مفتاح تشفير بيانات الدفع على الخادم قبل حفظ المفاتيح."},503);
+ const status=await storageStatus();
+ if(!status.ready)return reply({...status,providers:[]},503);
  try{
   const records=await prisma.ksaPaymentProviderConfig.findMany({select:{provider:true,enabled:true,encryptedCredentials:true,updatedAt:true}});
   return reply({ready:true,providers:records.map(r=>({provider:r.provider,enabled:r.enabled,configuredFields:Object.keys(r.encryptedCredentials as Record<string,unknown>),updatedAt:r.updatedAt}))});
@@ -33,7 +37,8 @@ export async function GET(){
 }
 export async function PUT(req:NextRequest){
  const session=await authorize();if(!session)return reply({error:"FORBIDDEN"},403);
- if(!await storageReady())return reply({error:"STORAGE_NOT_READY",message:"الحفظ مغلق حتى إعداد مفتاح تشفير بيانات الدفع على الخادم."},503);
+ const status=await storageStatus();
+ if(!status.ready)return reply({error:"STORAGE_NOT_READY",...status},503);
  const body=await req.json().catch(()=>null);
  if(!body||typeof body.provider!=="string"||!isPaymentProviderCode(body.provider)||!body.credentials||typeof body.credentials!=="object"||Array.isArray(body.credentials)||body.enabled!==false)return reply({error:"INVALID_INPUT",message:"حفظ بيانات الاعتماد فقط؛ تفعيل الدفع الحقيقي غير متاح."},400);
  const fields=Object.entries(body.credentials as Record<string,unknown>);

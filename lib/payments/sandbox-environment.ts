@@ -40,6 +40,16 @@ export function hasPaymentEncryptionKey(env: Environment = process.env): boolean
   return bytes.length === 32 && bytes.toString("base64") === key;
 }
 
+/** Non-secret configuration status for the administrator interface. */
+export function paymentStorageConfiguration(env: Environment = process.env):
+  "SANDBOX_REQUIRED" | "ENCRYPTION_KEY_REQUIRED" | "TEST_DATABASE_REQUIRED" | "CONFIGURED" {
+  if (!isPaymentSandbox(env)) return "SANDBOX_REQUIRED";
+  if (!hasPaymentEncryptionKey(env)) return "ENCRYPTION_KEY_REQUIRED";
+  try { paymentDatabaseUrl(env); }
+  catch { return "TEST_DATABASE_REQUIRED"; }
+  return "CONFIGURED";
+}
+
 /** An independently provisioned marker is required before any sandbox DB query. */
 export async function verifyPaymentTestDatabase(env: Environment = process.env): Promise<void> {
   if (!isPaymentSandbox(env)) throw new Error("Payment sandbox is not enabled");

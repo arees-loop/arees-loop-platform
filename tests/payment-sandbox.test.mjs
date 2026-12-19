@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
-import { isPaymentSandbox, paymentDatabaseUrl, hasPaymentEncryptionKey } from "../lib/payments/sandbox-environment.ts";
+import { isPaymentSandbox, paymentDatabaseUrl, hasPaymentEncryptionKey, paymentStorageConfiguration } from "../lib/payments/sandbox-environment.ts";
 import { isActivePaymentAdmin } from "../lib/payments/payment-admin-authorization.ts";
 import { defaultPaymentRules, validPaymentRules, evaluatePaymentMethod, paymentServiceCodes } from "../lib/payment-method-policy.ts";
 import { verifyTamaraToken, matchesTamaraOrder, tamaraCheckoutUrl, tamaraRequest } from "../lib/payments/tamara-sandbox.ts";
@@ -20,6 +20,14 @@ test("requires a canonical 32-byte encryption key", () => {
   assert.equal(hasPaymentEncryptionKey({}), false);
   assert.equal(hasPaymentEncryptionKey({ AREES_PAYMENT_CREDENTIALS_KEY: randomBytes(32).toString("base64") }), true);
   assert.equal(hasPaymentEncryptionKey({ AREES_PAYMENT_CREDENTIALS_KEY: "bad" }), false);
+});
+test("reports missing isolated storage without disclosing credentials", () => {
+  const env = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "fix/payment-policy-strict-threshold-20261215", DATABASE_URL: prod, AREES_PAYMENT_CREDENTIALS_KEY: randomBytes(32).toString("base64") };
+  assert.equal(paymentStorageConfiguration({}), "SANDBOX_REQUIRED");
+  assert.equal(paymentStorageConfiguration({ ...env, AREES_PAYMENT_CREDENTIALS_KEY: "bad" }), "ENCRYPTION_KEY_REQUIRED");
+  assert.equal(paymentStorageConfiguration(env), "TEST_DATABASE_REQUIRED");
+  assert.equal(paymentStorageConfiguration({ ...env, AREES_PAYMENT_TEST_DATABASE_URL: prod, AREES_PAYMENT_TEST_DATABASE_ID: "test" }), "TEST_DATABASE_REQUIRED");
+  assert.equal(paymentStorageConfiguration({ ...env, AREES_PAYMENT_TEST_DATABASE_URL: local, AREES_PAYMENT_TEST_DATABASE_ID: "test" }), "CONFIGURED");
 });
 test("only active super admins can manage credentials", () => {
   for (const u of [null, { status: "ACTIVE", role: "ADMIN" }, { status: "SUSPENDED", role: "SUPER_ADMIN" }]) assert.equal(isActivePaymentAdmin(u), false);
