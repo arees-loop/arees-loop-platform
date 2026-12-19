@@ -76,8 +76,16 @@ async function initialize() {
   if (requested !== 'initialize-empty-test-database' || process.env.VERCEL_ENV !== 'preview' ||
       process.env.VERCEL_GIT_COMMIT_REF !== branch ||
       !/^arees-payment-test-[0-9a-f-]{36}$/i.test(marker || '')) throw Error();
-  stage = 'database URL configuration';
-  if (!url || !platform || identity(url) === identity(platform)) throw Error();
+  stage = 'test database URL missing';
+  if (!url) throw Error();
+  stage = 'platform database URL missing';
+  if (!platform) throw Error();
+  stage = 'test database URL format';
+  const testIdentity = identity(url);
+  stage = 'platform database URL format';
+  const platformIdentity = identity(platform);
+  stage = 'database isolation comparison';
+  if (testIdentity === platformIdentity) throw Error();
 
   const client = new Client({ connectionString: url, connectionTimeoutMillis: 10000 });
   client.on('error', () => {});
