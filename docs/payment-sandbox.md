@@ -17,6 +17,12 @@ For a newly provisioned empty Preview database, the optional bootstrap script is
 nonempty unmarked databases and creates the schema and marker in one transaction.
 Remove the bootstrap variable after successful initialization. This creates a schema
 snapshot for testing and does not apply or alter production migration history.
+Initialization also verifies an encrypted write and read in a rolled-back savepoint
+and creates the synthetic `payment-sandbox-admin@example.test` account in the test
+database only. Set a random branch-scoped `AREES_PAYMENT_TEST_ADMIN_PASSWORD` in
+the secret manager before initialization. The account is never overwritten.
+The password is not logged. Keep it in Vercel's encrypted environment settings
+for authorized operators to sign in. Never reuse a production password.
 
 ## Tests
 
