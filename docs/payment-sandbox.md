@@ -10,6 +10,14 @@ The payment test branch never falls back to the platform database. Its Prisma cl
 - Do not run migrations or database initialization against production. The additive migration in this branch is not automatically deployed.
 - Preview URLs may be protected by Vercel. Tamara webhook delivery requires a reachable endpoint. Any scoped bypass configuration and webhook registration require separate review. Do not put a bypass secret in public URLs.
 
+For a newly provisioned empty Preview database, the optional bootstrap script is gated by
+`AREES_PAYMENT_BOOTSTRAP=initialize-empty-test-database`, the exact repair branch, and
+`VERCEL_ENV=preview`. It requires the separate test URL, platform URL, and an
+`AREES_PAYMENT_TEST_DATABASE_ID` in the form `arees-payment-test-<UUID>`. It refuses
+nonempty unmarked databases and creates the schema and marker in one transaction.
+Remove the bootstrap variable after successful initialization. This creates a schema
+snapshot for testing and does not apply or alter production migration history.
+
 ## Tests
 
 Run `npm run test:payments`, `npx prisma validate`, `npx tsc --noEmit`, `npm run lint` and `npm run build`.

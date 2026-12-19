@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { isPaymentSandbox, paymentDatabaseUrl, hasPaymentEncryptionKey, paymentStorageConfiguration } from "../lib/payments/sandbox-environment.ts";
 import { isActivePaymentAdmin } from "../lib/payments/payment-admin-authorization.ts";
 import { defaultPaymentRules, validPaymentRules, evaluatePaymentMethod, paymentServiceCodes } from "../lib/payment-method-policy.ts";
@@ -28,6 +29,18 @@ test("reports missing isolated storage without disclosing credentials", () => {
   assert.equal(paymentStorageConfiguration(env), "TEST_DATABASE_REQUIRED");
   assert.equal(paymentStorageConfiguration({ ...env, AREES_PAYMENT_TEST_DATABASE_URL: prod, AREES_PAYMENT_TEST_DATABASE_ID: "test" }), "TEST_DATABASE_REQUIRED");
   assert.equal(paymentStorageConfiguration({ ...env, AREES_PAYMENT_TEST_DATABASE_URL: local, AREES_PAYMENT_TEST_DATABASE_ID: "test" }), "CONFIGURED");
+});
+test("bootstrap refuses production and shared databases before connecting", () => {
+  const run = env => spawnSync(process.execPath, ["scripts/bootstrap-payment-sandbox.mjs"], { env, encoding: "utf8" });
+  assert.equal(run({}).status, 0);
+  const env = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "fix/payment-policy-strict-threshold-20261215",
+    AREES_PAYMENT_BOOTSTRAP: "initialize-empty-test-database", AREES_PAYMENT_TEST_DATABASE_ID: "arees-payment-test-00000000-0000-0000-0000-000000000000",
+    DATABASE_URL: prod, AREES_PAYMENT_TEST_DATABASE_URL: local };
+  for (const overrides of [{ VERCEL_ENV: "production" }, { VERCEL_GIT_COMMIT_REF: "main" }, { AREES_PAYMENT_TEST_DATABASE_URL: prod }]) {
+    const result = run({ ...env, ...overrides });
+    assert.equal(result.status, 1);
+    assert.ok(!result.stderr.includes(prod) && !result.stderr.includes(local));
+  }
 });
 test("only active super admins can manage credentials", () => {
   for (const u of [null, { status: "ACTIVE", role: "ADMIN" }, { status: "SUSPENDED", role: "SUPER_ADMIN" }]) assert.equal(isActivePaymentAdmin(u), false);
