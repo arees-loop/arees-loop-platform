@@ -119,7 +119,20 @@ async function initialize() {
       WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%'
       UNION ALL SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
       WHERE t.typtype = 'e' AND n.nspname NOT IN ('pg_catalog','information_schema') LIMIT 1`);
-    if (objects.rowCount) throw Error();
+    if (objects.rowCount) {
+      // Report only object counts and kinds, never connection details or user data.
+      const inventory = await client.query(`SELECT
+        CASE WHEN n.nspname = 'public' THEN 'public' ELSE 'other' END AS scope,
+        c.relkind AS kind, count(*)::int AS count
+        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_%'
+        GROUP BY 1, 2 ORDER BY 1, 2`);
+      const enums = await client.query(`SELECT count(*)::int AS count FROM pg_type t
+        JOIN pg_namespace n ON n.oid = t.typnamespace WHERE t.typtype = 'e'
+        AND n.nspname NOT IN ('pg_catalog','information_schema')`);
+      console.error('Nonempty database inventory: ' + JSON.stringify({ objects: inventory.rows, enums: enums.rows[0].count }));
+      throw Error();
+    }
     stage = 'schema generation';
     const diff = spawnSync(process.execPath, [resolve('node_modules/prisma/build/index.js'), 'migrate', 'diff',
       '--from-empty', '--to-schema', 'prisma/schema.prisma', '--script'], {
