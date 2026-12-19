@@ -60,13 +60,13 @@ export async function POST(
     if (recipients.length) {
       await sendEmail({
         to: recipients,
-        subject: "تم اعتماد ونشر خدمتك على Arees Loop",
+        subject: "تم اعتماد ونشر خدمتك على أريس",
         html: `
           <div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8">
             <h2>تم اعتماد الخدمة بنجاح</h2>
-            <p>تمت الموافقة على خدمة <strong>${service.nameAr}</strong> وأصبحت منشورة للعملاء على Arees Loop.</p>
+            <p>تمت الموافقة على خدمة <strong>${service.nameAr}</strong> وأصبحت منشورة للعملاء على أريس.</p>
             <p>يمكنكم في أي لحظة إخفاء نشر الخدمة مؤقتاً في حالة رغبتكم في ذلك من لوحة تحكم الشريك، ثم إظهارها مجدداً عند توفرها.</p>
-            <p>فريق Arees Loop</p>
+            <p>فريق أريس</p>
           </div>
         `,
       });
@@ -99,14 +99,14 @@ export async function POST(
     if (recipients.length) {
       const delivery = await sendEmail({
         to: recipients,
-        subject: "ملاحظة على خدمتك في Arees Loop",
+        subject: "ملاحظة على خدمتك في أريس",
         html: `
           <div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.8">
             <h2>لم يتم اعتماد الخدمة</h2>
             <p>بعد مراجعة خدمة <strong>${service.nameAr}</strong>، لم يتم اعتمادها للنشر حالياً.</p>
             <p><strong>سبب الرفض:</strong> ${reason}</p>
             <p>يمكنكم مراجعة الملاحظة وتعديل الخدمة من لوحة تحكم الشريك ثم إعادة إرسالها للمراجعة.</p>
-            <p>فريق Arees Loop</p>
+            <p>فريق أريس</p>
           </div>
         `,
       });

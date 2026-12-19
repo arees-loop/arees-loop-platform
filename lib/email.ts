@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { AREES_EMAIL_HEADER, areesEmailFrom } from "./arees-email-brand";
 
 function getResendClient() {
   const apiKey = process.env.RESEND_API_KEY;
@@ -11,10 +12,7 @@ function getResendClient() {
 }
 
 function getEmailFrom() {
-  return (
-    process.env.EMAIL_FROM ||
-    "Arees Loop <no-reply@areesloop.com>"
-  );
+  return areesEmailFrom(process.env.EMAIL_FROM || "no-reply@areesloop.com");
 }
 
 type SendVerificationEmailInput = {
@@ -33,7 +31,7 @@ export async function sendVerificationEmail({
   const { data, error } = await resend.emails.send({
     from: getEmailFrom(),
     to: [to],
-    subject: "رمز التحقق | Arees Loop Verification Code",
+    subject: "رمز التحقق | Arees Travel Verification Code",
     html: `
       <!DOCTYPE html>
       <html lang="ar" dir="rtl">
@@ -62,16 +60,7 @@ export async function sendVerificationEmail({
                 text-align:center;
               "
             >
-              <div
-                style="
-                  color:#b99124;
-                  font-size:12px;
-                  font-weight:700;
-                  letter-spacing:2px;
-                "
-              >
-                Arees Loop
-              </div>
+              ${AREES_EMAIL_HEADER}
 
               <h1
                 style="
@@ -164,7 +153,7 @@ export async function sendVerificationEmail({
                   color:#9a9a94;
                 "
               >
-                © ${new Date().getFullYear()} Arees Loop
+                © ${new Date().getFullYear()} أريس
               </p>
             </div>
           </div>
@@ -211,38 +200,38 @@ export async function sendPartnerApplicationNotification({
 
   const content = {
     REQUEST_COMPLETION: {
-      subject: "تحديث على طلب الانضمام كشريك | Arees Loop",
+      subject: "تحديث على طلب الانضمام كشريك | أريس",
       title: "طلب استكمال بيانات",
       message:
         "تمت مراجعة طلب الانضمام الخاص بكم، ونحتاج إلى استكمال بعض البيانات أو المتطلبات قبل مواصلة إجراءات المراجعة.",
     },
 
     SEND_AGREEMENT: {
-      subject: "تمت مراجعة طلب الشراكة | Arees Loop",
+      subject: "تمت مراجعة طلب الشراكة | أريس",
       title: "انتقل طلبكم إلى مرحلة الاتفاقية",
       message:
         "تمت مراجعة طلب الانضمام بنجاح، وانتقل الطلب إلى مرحلة مراجعة وقبول شروط واتفاقية الشراكة.",
     },
 
     REJECT: {
-      subject: "تحديث على طلب الانضمام كشريك | Arees Loop",
+      subject: "تحديث على طلب الانضمام كشريك | أريس",
       title: "تحديث حالة طلب الشراكة",
       message:
-        "تم الانتهاء من مراجعة طلب الانضمام، ويمكنكم الاطلاع على تفاصيل القرار من خلال حسابكم في Arees Loop.",
+        "تم الانتهاء من مراجعة طلب الانضمام، ويمكنكم الاطلاع على تفاصيل القرار من خلال حسابكم في أريس.",
     },
 
     APPROVED: {
-      subject: "اعتماد طلب الشراكة | Arees Loop",
+      subject: "اعتماد طلب الشراكة | أريس",
       title: "تم اعتماد طلب الشراكة",
       message:
         "تم اعتماد طلب الشراكة بعد استكمال المتطلبات والإجراءات اللازمة.",
     },
 
     ACTIVE: {
-      subject: "تم تفعيل حساب الشريك | Arees Loop",
+      subject: "تم تفعيل حساب الشريك | أريس",
       title: "حساب الشريك أصبح فعالاً",
       message:
-        "تم تفعيل حساب الشريك في Arees Loop، ويمكنكم الآن الدخول إلى بوابة الشركاء والاستفادة من الخدمات المتاحة.",
+        "تم تفعيل حساب الشريك في أريس، ويمكنكم الآن الدخول إلى بوابة الشركاء والاستفادة من الخدمات المتاحة.",
     },
   }[type];
 
@@ -286,17 +275,7 @@ export async function sendPartnerApplicationNotification({
                 padding:36px 28px;
               "
             >
-              <div
-                style="
-                  text-align:center;
-                  color:#b99124;
-                  font-size:12px;
-                  font-weight:700;
-                  letter-spacing:2px;
-                "
-              >
-                AREES LOOP
-              </div>
+              ${AREES_EMAIL_HEADER}
 
               <h1
                 style="
@@ -425,7 +404,7 @@ export async function sendPartnerApplicationNotification({
                   color:#8b9692;
                 "
               >
-                هذه رسالة آلية متعلقة بطلب الشراكة في Arees Loop.
+                هذه رسالة آلية متعلقة بطلب الشراكة في أريس.
                 <br />
                 يرجى الدخول إلى حسابكم للاطلاع على أحدث حالة للطلب.
               </p>
@@ -438,7 +417,7 @@ export async function sendPartnerApplicationNotification({
                   color:#aaa69e;
                 "
               >
-                © ${new Date().getFullYear()} Arees Loop
+                © ${new Date().getFullYear()} أريس
               </p>
             </div>
           </div>

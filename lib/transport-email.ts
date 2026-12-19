@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { AREES_EMAIL_HEADER, areesEmailFrom } from "./arees-email-brand";
 
 export type TransportEmailData = {
   reference: string;
@@ -38,8 +39,8 @@ export async function sendTransportInquiryNotification(q: TransportEmailData): P
   ];
   const details = rows.map(([label,value])=>`<tr><th style="text-align:right;padding:9px;background:#f7f4ea">${htmlSafe(label)}</th><td style="padding:9px">${htmlSafe(value)}</td></tr>`).join("");
   const result = await new Resend(apiKey).emails.send({
-    from, to:admins, subject:`طلب ${type} جديد · ${q.reference}`,
-    html:`<main dir="rtl" style="font-family:Arial,sans-serif;color:#0D3B34"><h2>طلب حجز ${type} جديد</h2><p>هذا طلب استعلام فقط، وليس تذكرة مؤكدة أو عملية دفع.</p><table border="1" cellspacing="0" style="border-collapse:collapse;width:100%">${details}</table><p>افتح لوحة إدارة AREES LOOP لمراجعته والتواصل مع العميل.</p></main>`,
+    from:areesEmailFrom(from), to:admins, subject:`طلب ${type} جديد · ${q.reference}`,
+    html:`<main dir="rtl" style="font-family:Arial,sans-serif;color:#0D3B34">${AREES_EMAIL_HEADER}<h2>طلب حجز ${type} جديد</h2><p>هذا طلب استعلام فقط، وليس تذكرة مؤكدة أو عملية دفع.</p><table border="1" cellspacing="0" style="border-collapse:collapse;width:100%">${details}</table><p>افتح لوحة إدارة أريس لمراجعته والتواصل مع العميل.</p></main>`,
   });
   if (result.error) throw new Error(result.error.message);
 }

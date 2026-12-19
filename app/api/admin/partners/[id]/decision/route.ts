@@ -369,20 +369,20 @@ export async function POST(
 
       const subject =
         action === "REQUEST_COMPLETION"
-          ? "يوجد تحديث على طلب انضمامكم إلى Arees Loop"
+          ? "يوجد تحديث على طلب انضمامكم إلى أريس"
           : action === "SEND_AGREEMENT"
-            ? "تم إرسال اتفاقية الشراكة للتوقيع الإلكتروني — Arees Loop"
+            ? "تم إرسال اتفاقية الشراكة للتوقيع الإلكتروني — أريس"
             : action === "ACTIVATE"
-              ? "مبروك، تم اعتماد وتفعيل حسابكم — Arees Loop"
-              : "تحديث طلب الشراكة — Arees Loop";
+              ? "مبروك، تم اعتماد وتفعيل حسابكم — أريس"
+              : "تحديث طلب الشراكة — أريس";
 
       const bodyText =
         action === "REQUEST_COMPLETION"
-          ? "يوجد تحديث جديد على طلب انضمام منشأتكم إلى منصة Arees Loop. يرجى الدخول إلى لوحة الشريك لمراجعة التحديث واستكمال المطلوب."
+          ? "يوجد تحديث جديد على طلب انضمام منشأتكم إلى منصة أريس. يرجى الدخول إلى لوحة الشريك لمراجعة التحديث واستكمال المطلوب."
           : action === "SEND_AGREEMENT"
             ? "اكتملت مراجعة طلبكم وتم إرسال اتفاقية الشراكة للتوقيع الإلكتروني. يرجى مراجعة الاتفاقية والشروط التجارية ثم قبولها إلكترونياً."
             : action === "ACTIVATE"
-              ? "مبروك، تم اعتماد وتفعيل حسابكم كشريك في Arees Loop. يمكنكم الآن الدخول إلى لوحة الشريك والبدء في إضافة التجارب والبرامج لإرسالها للمراجعة قبل النشر."
+              ? "مبروك، تم اعتماد وتفعيل حسابكم كشريك في أريس. يمكنكم الآن الدخول إلى لوحة الشريك والبدء في إضافة التجارب والبرامج لإرسالها للمراجعة قبل النشر."
               : `تم تحديث حالة طلب الشراكة. سبب الرفض: ${notes ?? ""}`;
 
       notification = await sendEmail({
@@ -401,7 +401,7 @@ export async function POST(
                 : ""}
             ${
               action === "SEND_AGREEMENT"
-                ? `<p style="margin:28px 0"><a href="${escapeHtml(agreementUrl)}" style="display:inline-block;background:#D4AF37;color:#0D3B34;text-decoration:none;padding:13px 24px;border-radius:12px;font-weight:700">مراجعة وتوقيع الاتفاقية</a></p><p style="font-size:13px;color:#6b7280">بعد قبول الاتفاقية إلكترونياً، ينتقل طلبكم إلى مرحلة الاعتماد النهائي لدى Arees Loop.</p>`
+                ? `<p style="margin:28px 0"><a href="${escapeHtml(agreementUrl)}" style="display:inline-block;background:#D4AF37;color:#0D3B34;text-decoration:none;padding:13px 24px;border-radius:12px;font-weight:700">مراجعة وتوقيع الاتفاقية</a></p><p style="font-size:13px;color:#6b7280">بعد قبول الاتفاقية إلكترونياً، ينتقل طلبكم إلى مرحلة الاعتماد النهائي لدى أريس.</p>`
                 : ""
             }
           </div>

@@ -309,7 +309,7 @@ export async function POST(request: NextRequest) {
     const partnerEmailResult = await sendEmail({
       to: session.user.email,
       subject:
-        "تم تسجيل قبول اتفاقية الشريك — Arees Loop",
+        "تم تسجيل قبول اتفاقية الشريك — أريس",
       html: `
         <div dir="rtl" style="font-family:Arial,sans-serif;max-width:640px;margin:auto;line-height:1.8;color:#17201d">
           <h2>تم تسجيل قبول الاتفاقية</h2>
@@ -318,7 +318,7 @@ export async function POST(request: NextRequest) {
           <p><strong>نسخة الاتفاقية:</strong> ${escapeHtml(
             agreement.version,
           )}</p>
-          <p>الطلب الآن بانتظار الاعتماد النهائي من Arees Loop.</p>
+          <p>الطلب الآن بانتظار الاعتماد النهائي من أريس.</p>
         </div>
       `,
     });

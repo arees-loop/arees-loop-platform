@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { AREES_EMAIL_HEADER, areesEmailFrom } from "./arees-email-brand";
 
 export const CART_ENTITY = "CART_BANK_CHECKOUT";
 export const CART_CREATED = "CART_BANK_CREATED";
@@ -56,7 +57,7 @@ export async function sendCartAdminMail(input:{reference:string;name:string;amou
  const subject=(receipt?"طلب جديد — إثبات سداد بانتظار المراجعة":"رد جديد من عميل على طلب السلة")+" | "+input.reference;
  const link="https://www.areesloop.com/admin/cart-bank-payments/"+encodeURIComponent(input.reference);
  const html='<main dir="rtl" style="font-family:Arial,sans-serif;color:#0D3B34;line-height:1.9">'+
-  '<h2>'+(receipt?"تم رفع إثبات تحويل بنكي — يرجى مراجعة وتأكيد السداد":"وصلت رسالة جديدة من عميل في طلب السلة")+'</h2>'+
+  AREES_EMAIL_HEADER+'<h2>'+(receipt?"تم رفع إثبات تحويل بنكي — يرجى مراجعة وتأكيد السداد":"وصلت رسالة جديدة من عميل في طلب السلة")+'</h2>'+
   '<p><b>رقم الطلب:</b> '+safe(input.reference)+'</p>'+
   '<p><b>العميل:</b> '+safe(input.name)+'</p>'+
   '<p><b>الخدمة:</b> '+safe(input.title)+'</p>'+
@@ -64,6 +65,6 @@ export async function sendCartAdminMail(input:{reference:string;name:string;amou
   '<p><b>الحالة:</b> '+(receipt?"إيصال وارد — لا يعني تأكيد وصول المال":"رسالة تحتاج المتابعة")+'</p>'+
   '<p><a href="'+safe(link)+'">فتح الطلب في لوحة الإدارة</a></p>'+
   '<p>لا يتم اعتماد السداد إلا بعد مطابقة الحوالة مع الحساب البنكي فعلياً.</p></main>';
- const result=await new Resend(key).emails.send({from,to,subject,html});
+ const result=await new Resend(key).emails.send({from:areesEmailFrom(from),to,subject,html});
  if(result.error)throw Error(result.error.message);
 }

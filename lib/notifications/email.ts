@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { AREES_EMAIL_HEADER, areesEmailFrom } from "../arees-email-brand";
 
 export type EmailMessage = {
   to: string | string[];
@@ -51,10 +52,10 @@ export async function sendEmail(
   try {
     const resend = new Resend(config.apiKey);
     const result = await resend.emails.send({
-      from: config.from,
+      from: areesEmailFrom(config.from),
       to: Array.isArray(message.to) ? message.to : [message.to],
       subject: message.subject,
-      html: message.html,
+      html: AREES_EMAIL_HEADER + message.html,
       replyTo: message.replyTo,
     });
 

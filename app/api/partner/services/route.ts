@@ -74,14 +74,14 @@ export async function POST(request:Request){
     const serviceName=service.nameAr;
     const partnerDelivery=await sendEmail({
       to:partnerEmail,
-      subject:"تم استلام خدمتك للمراجعة – Arees Loop",
-      html:'<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#173b35"><h2>تم استلام الخدمة</h2><p>مرحباً،</p><p>تم استلام خدمة <b>'+serviceName+'</b> وإرسالها إلى إدارة Arees Loop للمراجعة والموافقة.</p><p>الحالة الحالية: <b>تحت المراجعة</b>.</p><p>سنرسل لك إشعاراً عبر البريد الإلكتروني عند تحديث حالة الخدمة.</p></div>'
+      subject:"تم استلام خدمتك للمراجعة – أريس",
+      html:'<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#173b35"><h2>تم استلام الخدمة</h2><p>مرحباً،</p><p>تم استلام خدمة <b>'+serviceName+'</b> وإرسالها إلى إدارة أريس للمراجعة والموافقة.</p><p>الحالة الحالية: <b>تحت المراجعة</b>.</p><p>سنرسل لك إشعاراً عبر البريد الإلكتروني عند تحديث حالة الخدمة.</p></div>'
     });
     let adminDelivery:{sent:boolean;reason?:string}={sent:false,reason:"NO_ADMIN_EMAILS"};
     if(adminEmails.length){
       adminDelivery=await sendEmail({
         to:adminEmails,
-        subject:"خدمة جديدة تحتاج إلى المراجعة – Arees Loop",
+        subject:"خدمة جديدة تحتاج إلى المراجعة – أريس",
         replyTo:partnerEmail,
         html:'<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#173b35"><h2>خدمة جديدة بانتظار المراجعة</h2><p><b>الشريك:</b> '+partnerName+'</p><p><b>الخدمة:</b> '+serviceName+'</p><p><b>المدينة:</b> '+service.city+'</p><p><a href="'+origin+'/admin/partners" style="display:inline-block;background:#0D3B34;color:white;padding:12px 20px;border-radius:10px;text-decoration:none">فتح لوحة المراجعة</a></p></div>'
       });

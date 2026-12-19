@@ -91,7 +91,7 @@ export async function POST(request: Request) {
       let sent = false;
       try {
         const partnerName = escapeHtml(access.membership.partner.tradeNameAr || access.membership.partner.legalNameAr);
-        const delivery = await sendEmail({ to: email, subject: "دعوة للانضمام إلى منشأة في Arees Loop", html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#173b35"><h2>مرحباً بك في Arees Loop</h2><p>تمت دعوتك للانضمام إلى فريق الشريك ${partnerName}.</p><p>افتح الرابط لتأكيد بريدك واختيار كلمة المرور بنفسك. الرابط صالح لمدة 24 ساعة.</p><p><a href="${inviteUrl}" style="display:inline-block;background:#0D3B34;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none">تفعيل الحساب واختيار كلمة المرور</a></p></div>` });
+        const delivery = await sendEmail({ to: email, subject: "دعوة للانضمام إلى منشأة في أريس", html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.9;color:#173b35"><h2>مرحباً بك في أريس</h2><p>تمت دعوتك للانضمام إلى فريق الشريك ${partnerName}.</p><p>افتح الرابط لتأكيد بريدك واختيار كلمة المرور بنفسك. الرابط صالح لمدة 24 ساعة.</p><p><a href="${inviteUrl}" style="display:inline-block;background:#0D3B34;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none">تفعيل الحساب واختيار كلمة المرور</a></p></div>` });
         sent = delivery.sent;
       } catch (error) {
         console.error("Partner invitation email delivery failed:", error);
