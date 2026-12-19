@@ -1,13 +1,11 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import PaymentProviderLogo from "@/app/components/PaymentProviderLogo";
 type CartItem={serviceId:string;quantity:number;itemType?:"DRIVING_LICENSE";application?:Record<string,unknown>};
 type Bank={id:string;bankName:string;beneficiaryName:string;iban:string;note:string};
 type Order={reference:string;amountSar:number;bankAccountId:string;status:string};
 type Props={items:CartItem[];couponCode:string;total:number;pointsDiscount:number};
 export default function CartBankCheckout({items,couponCode,total,pointsDiscount}:Props){
- const [method,setMethod]=useState<"BANK"|"CARD">("BANK");
  const [banks,setBanks]=useState<Bank[]>([]);
  const [bankId,setBankId]=useState("");
  const [order,setOrder]=useState<Order|null>(null);
@@ -15,19 +13,6 @@ export default function CartBankCheckout({items,couponCode,total,pointsDiscount}
  const [voucherAvailable,setVoucherAvailable]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [needsLogin,setNeedsLogin]=useState(false);
- const [cardEnabled,setCardEnabled]=useState(false);
- const [cardReference,setCardReference]=useState("");
- const [cardStatus,setCardStatus]=useState("");
- useEffect(()=>{fetch("/api/payments/neoleap/readiness",{cache:"no-store"}).then(r=>r.json()).then(x=>setCardEnabled(x.available===true)).catch(()=>{});},[]);
- async function startCard(){
-  if(!order)return;
-  setBusy(true);setError("");
-  try{const r=await fetch("/api/payments/neoleap/session",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({reference:order.reference})});const x=await r.json();if(!r.ok||typeof x.checkoutUrl!=="string")throw Error(x.message||"تعذر بدء الدفع الإلكتروني.");setCardReference(order.reference);window.location.assign(x.checkoutUrl);}catch(e){setError(e instanceof Error?e.message:"تعذر بدء الدفع الإلكتروني.");}finally{setBusy(false);}
- }
- async function checkCard(){
-  const reference=cardReference||order?.reference;if(!reference)return;
-  setBusy(true);setError("");try{const r=await fetch("/api/payments/neoleap/reconcile",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference})});const x=await r.json();if(!r.ok&&r.status!==202)throw Error("تعذر التحقق من السداد.");setCardStatus(x.status||"PENDING");if(x.status==="PAID")setOrder(v=>v?{...v,status:"CART_BANK_VERIFIED"}:v);}catch(e){setError(e instanceof Error?e.message:"تعذر التحقق من السداد.");}finally{setBusy(false);}
- }
 
  useEffect(()=>{
   let alive=true;
@@ -43,7 +28,7 @@ export default function CartBankCheckout({items,couponCode,total,pointsDiscount}
   let alive=true;
   fetch("/api/cart/bank-checkout?reference="+encodeURIComponent(reference),{cache:"no-store",credentials:"include"}).then(async r=>{
    const d=await r.json();if(!r.ok||!d.success){if(r.status===404||r.status===401)localStorage.removeItem("arees-loop-cart-bank-reference");return;}
-   if(alive){setOrder(d.order);setBankId(d.order.bankAccountId);setMethod("BANK");localStorage.setItem("arees-loop-cart-bank-reference",reference);}
+   if(alive){setOrder(d.order);setBankId(d.order.bankAccountId);localStorage.setItem("arees-loop-cart-bank-reference",reference);}
   }).catch(()=>{});return()=>{alive=false};
  },[]);
  useEffect(()=>{
@@ -81,13 +66,8 @@ export default function CartBankCheckout({items,couponCode,total,pointsDiscount}
   <p className="mt-1 text-xs text-[#66796F]">اختر وسيلة الدفع المناسبة لسلتك.</p>
   {items.some(x=>x.itemType==="DRIVING_LICENSE")&&<p className="mt-2 rounded-lg bg-[#FFF7DF] p-3 text-xs leading-6">لسداد الرخصة الدولية يلزم أولاً إرسال نموذج الرخصة ورفع الجواز والرخصة المحلية والصورة الشخصية من <Link href="/my-requests" className="font-black underline">متابعة الطلبات</Link>. يتم التحقق من المرفقات في الخادم قبل إنشاء مرجع التحويل.</p>}
   {needsLogin&&<div className="mt-3 rounded-xl border border-[#D4AF37]/40 bg-white p-4 text-sm"><p>سجّل الدخول لإظهار الحساب البنكي المعتمد وإنشاء مرجع تحويل خاص بك.</p><Link href="/login?next=%2Fcart" className="mt-2 inline-block rounded-lg bg-[#0D3B34] px-4 py-2 font-bold text-white">تسجيل الدخول وإكمال السداد</Link></div>}
-  <div className="mt-4 grid gap-2 sm:grid-cols-2">
-   <button type="button" disabled={!!order} onClick={()=>setMethod("BANK")} aria-pressed={method==="BANK"} className={`rounded-xl border px-4 py-3 text-right text-sm font-bold transition ${method==="BANK"?"border-[#B9974A] bg-[#FFF2CA]":"border-[#DED5BE] bg-white"}`}>🏦 التحويل البنكي</button>
-   <button type="button" disabled={!!order} onClick={()=>setMethod("CARD")} aria-pressed={method==="CARD"} className={`rounded-xl border px-4 py-3 text-right text-sm font-bold transition ${method==="CARD"?"border-[#B9974A] bg-[#FFF2CA]":"border-[#DED5BE] bg-white"}`}>💳 الدفع الإلكتروني والتقسيط <span className="mr-2 rounded-full bg-[#F3E2B0] px-2 py-0.5 text-[10px] text-[#8A6521]">{cardEnabled?"اختبار":"قريباً"}</span></button>
-  </div>
-  {!order&&!cardEnabled&&<div className="mt-4 rounded-xl border bg-white p-4 text-xs leading-7"><p>الدفع الإلكتروني والتقسيط سيُفعّلان فقط بعد استكمال التعاقد والتكامل مع مزود الخدمة. الخيارات المعروضة أدناه معلوماتية وغير قابلة للسداد حالياً.</p><div className="mt-3 flex flex-wrap gap-2">{["مدى","Visa","Mastercard","Apple Pay","stc pay"].map(p=><span key={p} className="rounded-lg border border-[#D4AF37]/30 px-2 py-1 font-bold">{p} · قريباً</span>)}</div><p className="mt-3 font-bold">شعارات شركات التقسيط المخطط دعمها — ليست متاحة للدفع حالياً</p><div className="mt-2 flex flex-wrap items-center gap-2">{["tabby","tamara","emkan","mispay","madfu"].map(id=><div key={id} className="rounded-lg border border-[#D4AF37]/20 bg-white px-1"><PaymentProviderLogo providerId={id}/></div>)}</div></div>}
-  {cardEnabled&&method==="CARD"&&<div className="mt-4 rounded-xl border p-4 text-sm"><p>الدفع الإلكتروني في وضع الاختبار فقط. أنشئ مرجع الطلب أولاً، ثم انتقل لصفحة البنك.</p>{order?<div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={()=>void startCard()} className="rounded-lg bg-[#0D3B34] px-4 py-2 text-white">الانتقال للدفع التجريبي</button><button type="button" disabled={busy} onClick={()=>void checkCard()} className="rounded-lg border px-4 py-2">التحقق من نتيجة الدفع</button>{cardStatus&&<span role="status">{cardStatus}</span>}</div>:<p className="mt-2">اختر التحويل البنكي مؤقتاً لإنشاء مرجع طلب محفوظ، ثم عد إلى الدفع الإلكتروني.</p>}</div>}
-  {(method==="BANK"||!order)&&<div className="mt-4 space-y-3">
+  <div className="mt-4 rounded-xl border border-[#B9974A] bg-[#FFF2CA] px-4 py-3 text-sm font-bold">🏦 التحويل البنكي</div>
+  <div className="mt-4 space-y-3">
    {!order&&banks.length>1&&<label className="block text-sm font-bold">الحساب المعتمد<select className="mt-2 w-full rounded-xl border p-3" value={bankId} onChange={e=>setBankId(e.target.value)}>{banks.map(b=><option key={b.id} value={b.id}>{b.bankName} — {b.iban.slice(-6)}</option>)}</select></label>}
    {bank?<div className="rounded-xl border border-[#D4AF37]/30 bg-white p-4 text-sm leading-8">
     <p className="font-black">البنك: {bank.bankName}</p><p>المستفيد: {bank.beneficiaryName}</p>
@@ -112,7 +92,7 @@ export default function CartBankCheckout({items,couponCode,total,pointsDiscount}
     {pointsDiscount>0&&<p className="mb-2 text-xs text-[#986A19]">استخدام نقاط المكافآت مع التحويل غير مفعل؛ ألغِ خيار النقاط لإكمال السداد البنكي.</p>}
     <button type="button" disabled={busy||needsLogin||!bank||total<=0||pointsDiscount>0} onClick={()=>void createOrder()} className="rounded-xl bg-[#0D3B34] px-5 py-3 text-sm font-black text-white disabled:opacity-40">{busy?"جارٍ تسجيل الطلب":"اعتماد الإجمالي وإنشاء مرجع التحويل"}</button>
    </div>}
-  </div>}
+  </div>
   {error&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
   {notice&&<p role="status" className="mt-3 rounded-lg bg-[#EFF8F0] p-3 text-xs text-[#165934]">{notice}</p>}
  </section>;
